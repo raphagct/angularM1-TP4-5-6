@@ -1,1 +1,233 @@
-:host { display: block; max-width: 700px; margin: 0 auto; }
+:host { display: block; }
+
+/* One column of full-width sections: banner, listening, blind test, account. */
+.profile-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+
+/* Identity banner */
+.profile-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 140px;
+  padding: 1.75rem 2rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 55%),
+    var(--card);
+}
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), oklch(0.55 0.15 170));
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent);
+  color: var(--primary-foreground);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.identity {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.identity .eyebrow { margin-bottom: 0.1rem; }
+
+.identity-name {
+  margin: 0;
+  color: var(--heading);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.identity-email {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+/* Key numbers, on the right of the banner */
+.stats {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+.stat {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-width: 112px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  color: var(--foreground);
+  text-align: left;
+  text-decoration: none;
+}
+
+a.stat:hover {
+  border-color: color-mix(in oklch, var(--primary) 50%, transparent);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  text-decoration: none;
+}
+
+.stat-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.stat-label ng-icon { color: var(--primary); }
+
+/* Account settings */
+.settings {
+  display: grid;
+  gap: 1rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--heading);
+}
+
+.section-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.profile-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.mash-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.readonly-value {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--r-md);
+  background: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.readonly-value span { flex: 1; }
+.readonly-value ng-icon { flex-shrink: 0; color: var(--muted-foreground); }
+
+.form-actions {
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Session: the sign-out button sits at the bottom of a card as tall as the form */
+.session-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.session-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.session-content p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.logout-btn { align-self: flex-start; }
+
+.logout-btn:hover {
+  color: oklch(0.7 0.19 25);
+  border-color: color-mix(in oklch, var(--danger) 50%, transparent);
+}
+
+.skeleton,
+.skeleton-form {
+  height: 60px;
+  border-radius: var(--r-md);
+  background: linear-gradient(
+    90deg,
+    var(--secondary) 25%,
+    var(--surface-raised) 50%,
+    var(--secondary) 75%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton.line {
+  width: 40%;
+  height: 0.9rem;
+  border-radius: 4px;
+}
+
+.skeleton.line.wide { width: 60%; height: 1.8rem; margin-bottom: 0.4rem; }
+.avatar.skeleton { box-shadow: none; }
+
+@media (max-width: 1024px) {
+  .profile-header { flex-wrap: wrap; }
+  /* The numbers move under the name, across the whole banner. */
+  .stats { flex-basis: 100%; }
+  .stat { flex: 1; min-width: 0; }
+}
+
+@media (max-width: 768px) {
+  .profile-page { gap: 2rem; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .profile-header { gap: 1rem; padding: 1.25rem; }
+  .avatar { width: 64px; height: 64px; font-size: 1.5rem; }
+  .stat { padding: 0.6rem 0.7rem; }
+  .stat-value { font-size: 1.1rem; }
+}

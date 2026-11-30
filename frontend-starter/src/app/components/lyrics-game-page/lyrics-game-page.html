@@ -1,0 +1,204 @@
+<section class="animate-fade-in-up">
+  @switch (phase()) {
+    <!-- ═══ Settings ═══ -->
+    @case ('setup') {
+      <div class="page-hero">
+        <p class="eyebrow">PAROLES</p>
+        <h1>N’oubliez pas les paroles</h1>
+        <p class="hero-sub">La musique s’arrête en pleine chanson : tapez la suite des paroles.</p>
+      </div>
+
+      @if (loading()) {
+        <div class="setup-card skeleton" aria-busy="true"></div>
+      } @else if (error()) {
+        <div class="error-box" role="alert">
+          {{ error() }}
+          <button z-button zType="outline" zSize="sm" (click)="load()">Réessayer</button>
+        </div>
+      } @else if (!songs().length) {
+        <div class="empty-state">
+          <ng-icon name="lucideMicVocal" class="empty-icon" />
+          <p>Aucune chanson dans votre bibliothèque</p>
+          <p class="empty-hint">Il faut des morceaux avec des paroles (les instrumentals ne comptent pas).</p>
+          <a z-button zType="outline" routerLink="/tracks">Aller à ma bibliothèque</a>
+        </div>
+      } @else {
+        <div class="setup-card">
+          <div class="setup-visual" aria-hidden="true">
+            <div class="mock-lyrics">
+              <span>Une ligne que vous entendez</span>
+              <span>Puis une autre, juste avant…</span>
+              <span class="blank"><i></i><i></i><i></i><i></i></span>
+            </div>
+          </div>
+
+          <div class="setup-body">
+            @if (noLyrics()) {
+              <p class="notice error" role="alert">
+                Aucun de vos morceaux n’a de paroles synchronisées. Ouvrez un morceau et ajoutez ses paroles au format LRC.
+              </p>
+            }
+
+            <div class="option-group">
+              <span class="option-label" id="rounds-label">Manches</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="rounds-label">
+                @for (option of roundOptions; track option) {
+                  <button type="button" role="radio" [attr.aria-checked]="roundCount() === option" [class.active]="roundCount() === option" (click)="roundCount.set(option)">
+                    {{ option }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li>L’extrait joue deux lignes, puis s’arrête : à vous de chanter… en tapant</li>
+              <li>Chaque mot trouvé compte, dans n’importe quel ordre, sans tenir compte des accents</li>
+              <li>{{ maxPoints }} pts pour une ligne parfaite, jusqu’à 70 pour une ligne presque juste</li>
+            </ul>
+
+            <div class="setup-footer">
+              <span class="library-count"><ng-icon name="lucideMicVocal" /> {{ songs().length }} chansons dans votre bibliothèque</span>
+              <button z-button class="start-btn" (click)="start()">
+                <ng-icon name="lucidePlay" />
+                Commencer
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ═══ Looking for synced lyrics ═══ -->
+    @case ('searching') {
+      <div class="searching" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="searching-title">Recherche de paroles synchronisées…</p>
+        <p class="searching-sub">{{ searched() }} / {{ songs().length }} morceaux vérifiés</p>
+        <button z-button zType="ghost" zSize="sm" (click)="quit()">Annuler</button>
+      </div>
+    }
+
+    <!-- ═══ Results ═══ -->
+    @case ('finished') {
+      <div class="results">
+        <div class="results-hero">
+          <ng-icon name="lucideTrophy" class="trophy" />
+          <p class="results-label">PARTIE TERMINÉE</p>
+          <p class="final-score">{{ score() }} <span>/ {{ challenges().length * maxPoints }} pts</span></p>
+          <div class="results-actions">
+            <button z-button (click)="start()"><ng-icon name="lucideRotateCcw" /> Rejouer</button>
+            <button z-button zType="outline" (click)="quit()"><ng-icon name="lucideSettings2" /> Réglages</button>
+          </div>
+        </div>
+
+        <ol class="recap" aria-label="Résumé des manches">
+          @for (result of results(); track $index) {
+            <li class="recap-row" [class.perfect]="result.score.perfect">
+              <app-track-cover class="recap-cover" [trackId]="result.challenge.track.id" [hasCover]="!!result.challenge.track.hasCover" [alt]="''" />
+              <span class="recap-text">
+                <span class="recap-line">« {{ result.challenge.lines[result.challenge.index].text }} »</span>
+                <span class="recap-track">{{ result.challenge.track.title }} · {{ result.score.found }}/{{ result.score.total }} mots</span>
+              </span>
+              <span class="recap-points">+{{ result.score.points }}</span>
+            </li>
+          }
+        </ol>
+      </div>
+    }
+
+    <!-- ═══ Round (playing / answered) ═══ -->
+    @default {
+      @if (challenge(); as c) {
+        <div class="game-bar">
+          <span class="round-label">Manche <strong>{{ index() + 1 }}</strong> / {{ challenges().length }}</span>
+          <span class="score-label"><strong>{{ score() }}</strong> pts</span>
+          <button z-button zType="ghost" zSize="sm" (click)="quit()">Quitter</button>
+        </div>
+
+        <div class="stage">
+          <header class="song">
+            <app-track-cover class="song-cover" [trackId]="c.track.id" [hasCover]="!!c.track.hasCover" [alt]="'Pochette de ' + c.track.title" />
+            <span class="song-text">
+              <span class="song-title">{{ c.track.title }}</span>
+              <span class="song-artist">{{ c.track.artist || 'Artiste inconnu' }}</span>
+            </span>
+            @if (phase() === 'playing') {
+              <button z-button zType="outline" zSize="sm" class="replay" (click)="listen()">
+                <ng-icon [name]="listening() ? 'lucideVolume2' : 'lucideRotateCcw'" />
+                {{ listening() ? 'En écoute…' : 'Réécouter' }}
+              </button>
+            }
+          </header>
+
+          <div class="lyrics">
+            @for (line of contextLines(); track $index; let i = $index) {
+              <p class="lyric" [class.active]="singing() === i" [class.past]="singing() > i || heard()">{{ line.text }}</p>
+            }
+
+            @if (lastResult(); as result) {
+              <p class="lyric answer-line" [class.perfect]="result.score.perfect">
+                @for (word of result.score.words; track $index) {
+                  <span class="word" [class.found]="word.found" [class.missed]="!word.found">{{ word.word }}</span>{{ ' ' }}
+                }
+              </p>
+            } @else {
+              <p class="lyric blank-line" aria-label="Ligne à trouver">
+                @for (gap of gaps(); track $index) {
+                  <span class="gap"></span>
+                }
+              </p>
+            }
+          </div>
+
+          @if (lastResult(); as result) {
+            <div class="verdict" [class.perfect]="result.score.perfect" aria-live="polite">
+              <p class="verdict-title">
+                @if (result.score.perfect) {
+                  <ng-icon name="lucideCheck" /> Parfait !
+                } @else if (result.score.found) {
+                  {{ result.score.found }} mot{{ result.score.found > 1 ? 's' : '' }} sur {{ result.score.total }}
+                } @else {
+                  <ng-icon name="lucideX" /> Raté
+                }
+                <span class="gain">+{{ result.score.points }} pts</span>
+              </p>
+              @if (result.typed) {
+                <p class="typed">Votre réponse : « {{ result.typed }} »</p>
+              }
+              <div class="verdict-actions">
+                <button z-button zType="outline" (click)="listenAnswer()">
+                  <ng-icon [name]="player.playing() === 'answer' ? 'lucideVolume2' : 'lucidePlay'" /> Écouter la réponse
+                </button>
+                <button z-button (click)="next()">{{ isLastRound() ? 'Voir les résultats' : 'Manche suivante' }}</button>
+              </div>
+            </div>
+          } @else {
+            <form class="answer" (submit)="submit($event)">
+              <label class="sr-only" for="answer-input">La suite des paroles</label>
+              <input
+                #answerInput
+                id="answer-input"
+                class="mash-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="answer()"
+                (input)="setAnswer($event)"
+                [disabled]="!heard()"
+                [placeholder]="heard() ? 'Tapez la suite des paroles…' : 'Écoutez l’extrait jusqu’au bout…'"
+              />
+              <button z-button type="submit" [zDisabled]="!heard()">Valider</button>
+            </form>
+            @if (player.needsClick()) {
+              <p class="notice"><button z-button zSize="sm" (click)="player.resume()"><ng-icon name="lucidePlay" /> Lancer l’extrait</button></p>
+            } @else if (player.error()) {
+              <p class="notice error" role="alert">L’extrait ne peut pas être lu.
+                <button z-button zType="ghost" zSize="sm" (click)="heard.set(true)">Répondre quand même</button>
+              </p>
+            }
+          }
+        </div>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,515 @@
+:host { display: block; }
+
+/* ═══ Settings (same card as the blind test) ═══ */
+.setup-card {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5rem;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+
+.setup-card.skeleton {
+  display: block;
+  height: 340px;
+  background: linear-gradient(90deg, var(--card) 25%, var(--surface-raised) 50%, var(--card) 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* A small bracket drawn with plain blocks */
+.mini-bracket {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  height: 200px;
+}
+
+.mini-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 8px;
+}
+
+.mini-col span {
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+}
+
+.mini-col:nth-child(2) span { background: color-mix(in oklch, var(--primary) 35%, var(--surface-raised)); }
+
+.mini-col .mini-win {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 1.5rem;
+}
+
+.setup-body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.option-group {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option-label {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--secondary);
+}
+
+.segmented button {
+  min-width: 3.25rem;
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.segmented button:hover:not(:disabled) { color: var(--foreground); }
+.segmented button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.segmented button.active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.segmented .count {
+  margin-left: 0.2rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.rules {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+
+.setup-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ═══ Duel ═══ */
+.duel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.duel-title {
+  display: grid;
+  gap: 0.1rem;
+  margin-right: auto;
+}
+
+.round-name {
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.match-label {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-progress {
+  flex: 0 1 220px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
+}
+
+.duel-progress div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1.25rem;
+}
+
+.contender {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.contender:hover { border-color: color-mix(in oklch, var(--primary) 40%, transparent); }
+
+.contender-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+}
+
+.contender-cover {
+  width: 100%;
+  --cover-radius: 18px;
+  --cover-icon: 3rem;
+  box-shadow: 0 24px 40px -24px oklch(0 0 0 / 80%);
+}
+
+.listen-chip {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--r-pill);
+  background: oklch(0.15 0.006 165 / 88%);
+  color: var(--heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.contender-art:hover .listen-chip,
+.listen-chip.on {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.contender-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.contender-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font-size: clamp(1.1rem, 2vw, 1.4rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contender-artist {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+.vote-btn {
+  width: 100%;
+  height: 2.9rem;
+  font-size: 0.95rem;
+}
+
+.vote-btn kbd {
+  margin-left: 0.35rem;
+  border-color: color-mix(in oklch, var(--primary-foreground) 30%, transparent);
+  background: color-mix(in oklch, var(--primary-foreground) 10%, transparent);
+  color: var(--primary-foreground);
+}
+
+.versus {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--heading);
+  color: var(--background);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.notice {
+  margin: 1rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.notice.error { color: var(--danger); }
+
+/* ═══ Champion ═══ */
+.champion {
+  display: grid;
+  grid-template-columns: minmax(180px, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: 28px;
+  background: var(--primary);
+  color: var(--ink);
+}
+
+.champion-cover {
+  width: 100%;
+  --cover-radius: 20px;
+  --cover-icon: 3rem;
+  box-shadow: 0 30px 50px -28px oklch(0.15 0.05 165 / 90%);
+}
+
+.champion-text {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.champion-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.champion-title {
+  margin: 0;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.champion-artist {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.champion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* On the green block, the buttons turn ink. */
+.champion-actions [z-button] {
+  background: var(--ink);
+  color: var(--heading);
+  border-color: transparent;
+}
+
+.champion-actions [z-button]:hover {
+  background: oklch(0.12 0.03 165);
+  color: var(--heading);
+  text-decoration: none;
+}
+
+/* ═══ Bracket ═══ */
+.bracket-section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.bracket-heading {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.35rem;
+}
+
+/* Rounds side by side; in each one, the duels spread out so that they sit between their two feeders. */
+.bracket {
+  display: grid;
+  grid-auto-columns: minmax(190px, 1fr);
+  grid-auto-flow: column;
+  gap: 1.75rem;
+  padding: 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.bracket-round {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.round-label {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.round-matches {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bmatch {
+  position: relative;
+  display: grid;
+  /* Long titles are cut with an ellipsis instead of widening the column. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+/* A short line towards the next round */
+.bracket-round:not(.champion-col) .bmatch::after {
+  position: absolute;
+  top: 50%;
+  right: calc(-1.75rem - 1px);
+  width: 1.75rem;
+  height: 1px;
+  background: var(--line);
+  content: '';
+}
+
+.bmatch.current {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 20%, transparent);
+}
+
+.bslot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 34px;
+  padding: 3px 6px 3px 3px;
+  border-radius: 9px;
+  color: var(--foreground);
+  font-size: 0.8rem;
+}
+
+.bslot-cover {
+  width: 28px;
+  flex-shrink: 0;
+  --cover-radius: 6px;
+  --cover-icon: 0.7rem;
+}
+
+.bslot-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bslot-empty {
+  padding-left: 0.4rem;
+  color: var(--muted-foreground);
+}
+
+.bslot.win {
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  color: var(--heading);
+  font-weight: 700;
+}
+
+.bslot.lose { opacity: 0.4; }
+
+.champion-slot { border-color: color-mix(in oklch, var(--primary) 50%, transparent); }
+.trophy { margin-left: 0.4rem; color: var(--warning); }
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (max-width: 768px) {
+  .setup-card { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.25rem; }
+  .setup-visual { display: none; }
+  .duel { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .versus { justify-self: center; width: 2.75rem; height: 2.75rem; font-size: 0.9rem; }
+  .contender { grid-template-columns: 112px minmax(0, 1fr); align-items: center; }
+  .contender-art { grid-row: span 2; }
+  .contender-text { text-align: left; }
+  .listen-chip { padding: 0.35rem 0.6rem; font-size: 0.72rem; }
+  .vote-btn { grid-column: 2; }
+  .vote-btn kbd { display: none; }
+  .champion { grid-template-columns: minmax(0, 1fr); }
+  .champion-cover { max-width: 260px; }
+}

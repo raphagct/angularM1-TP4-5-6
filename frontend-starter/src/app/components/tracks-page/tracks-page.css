@@ -1,1 +1,1039 @@
 :host { display: block; }
+
+/* One column: greeting, import panel, shelves, then every track. */
+.library-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.25rem;
+}
+
+/* ═══ Hero: a solid block of brand green ═══ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  /* Explicit tracks: a percentage width in an auto column squeezed the text column. */
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: 28px;
+  background: var(--primary);
+  color: var(--ink);
+}
+
+.hero-copy,
+.hero-feature {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+}
+
+.hero-kicker {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+}
+
+.hero-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+
+.hero-lead {
+  max-width: 40ch;
+  margin: 0;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.4rem;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 3.1rem;
+  padding: 0 1.5rem;
+  border-radius: var(--r-pill);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s, background-color 0.2s, color 0.2s;
+}
+
+.cta:hover { text-decoration: none; }
+.cta:active { transform: scale(0.98); }
+.cta ng-icon { font-size: 1.15rem; }
+
+/* The main action: ink on green, the strongest contrast of the page */
+.cta-ink {
+  background: var(--ink);
+  color: var(--heading);
+}
+
+.cta-ink:hover,
+.cta-ink.over { background: oklch(0.12 0.025 165); }
+.cta-ink.busy { cursor: progress; }
+.cta-ink:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.cta-line {
+  border: 1.5px solid color-mix(in oklch, var(--ink) 45%, transparent);
+  color: var(--ink);
+}
+
+.cta-line:hover { background: color-mix(in oklch, var(--ink) 10%, transparent); }
+.cta-line:focus-visible { outline-color: var(--ink); }
+
+.hero-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+/* The latest upload, as an ink card on the green: the one dark object of the hero */
+.hero-feature {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.feature-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+  padding: 10px 1rem 10px 10px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 24px 40px -24px oklch(0.15 0.05 165 / 90%);
+  transition: transform 0.18s;
+}
+
+.feature-main:hover { transform: translateY(-2px); }
+.feature-main:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.feature-cover {
+  width: 156px;
+  --cover-radius: 14px;
+  --cover-icon: 2.25rem;
+}
+
+.feature-info {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding-bottom: 3.4rem;
+}
+
+.feature-label {
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.feature-title,
+.feature-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feature-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.feature-artist {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.feature-play {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.9rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--ink);
+  font-size: 1.1rem;
+  transition: transform 0.18s;
+}
+
+.feature-main:hover .feature-play { transform: scale(1.06); }
+
+.feature-main.empty {
+  grid-template-columns: 1fr;
+  place-items: center;
+  gap: 0.6rem;
+  min-height: 176px;
+  padding: 1.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  cursor: default;
+}
+
+.feature-main.empty ng-icon { font-size: 2rem; color: var(--primary); }
+
+.feature-rest {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rest-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--ink) 12%, transparent);
+  color: color-mix(in oklch, var(--ink) 40%, transparent);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.18s;
+}
+
+button.rest-tile:hover { transform: translateY(-2px); }
+.rest-tile.empty { cursor: default; }
+
+.rest-cover {
+  width: 100%;
+  --cover-radius: 16px;
+  --cover-icon: 1.5rem;
+  box-shadow: 0 14px 26px -16px oklch(0.15 0.05 165 / 90%);
+}
+
+/* A waveform drawn in ink, low along the block, behind the text */
+.hero-wave {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 34%;
+  padding: 0 clamp(1.75rem, 4vw, 3.5rem);
+  opacity: 0.11;
+  pointer-events: none;
+}
+
+.hero-wave span {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+}
+
+/* ═══ Toolbar: search and filters ═══ */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.toolbar .search {
+  flex: 0 1 520px;
+}
+
+.toolbar .search input { height: 2.9rem; }
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.search-clear:hover { color: var(--foreground); background: var(--surface-raised); }
+
+/* Remove the native clear cross: there is our own. */
+.search input::-webkit-search-cancel-button { display: none; }
+
+/* Import button of the empty library */
+.import-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+
+.import-btn:hover { filter: brightness(1.08); }
+.import-btn:focus-within,
+.file-row-action:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ═══ Drop overlay ═══ */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: color-mix(in oklch, var(--background) 85%, transparent);
+  /* The page below keeps receiving the drag events. */
+  pointer-events: none;
+  animation: overlay-in 0.15s ease-out;
+}
+
+.drop-overlay-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: min(560px, 100%);
+  padding: 3rem 2rem;
+  border: 2px dashed var(--primary);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklch, var(--primary) 8%, var(--card));
+  text-align: center;
+}
+
+.drop-overlay-box ng-icon {
+  font-size: 2.5rem;
+  color: var(--primary);
+}
+
+.drop-overlay-box p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.drop-overlay-box span {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+@keyframes overlay-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-overlay { animation: none; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ═══ Import panel ═══ */
+.upload-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid color-mix(in oklch, var(--primary) 28%, transparent);
+  border-radius: var(--r-md);
+  background: color-mix(in oklch, var(--primary) 4%, transparent);
+}
+
+/* Chosen file, shown inside the drop zone */
+.file-row-icon {
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  color: var(--primary);
+}
+
+.file-row-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file-row-name {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-row-meta {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.file-row-action {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.file-row-action:hover { text-decoration: underline; }
+
+.file-row-action.disabled,
+.icon-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+/* Details read from the tags: cover | fields | file info, side by side */
+.details {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.details-head h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.details-row {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr) minmax(180px, 220px);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cover-box {
+  width: 124px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--muted);
+}
+
+.cover-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 100%;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.cover-none ng-icon { font-size: 1.3rem; }
+
+.details-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+
+.details-fields .field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.details-fields .field.wide { grid-column: 1 / -1; }
+
+/* "C'est un instrumental": a full-width row under the fields */
+.instru-check {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--input);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.instru-check:hover { border-color: color-mix(in oklch, var(--primary) 50%, transparent); }
+
+.instru-check.checked {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, var(--surface-sunken));
+}
+
+.instru-check input {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.check-text {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.check-title {
+  color: var(--heading);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.check-hint {
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+}
+
+.input-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--secondary);
+}
+
+.info-grid dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.info-grid dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.details-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.details-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.details-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.details-note ng-icon { flex-shrink: 0; margin-top: 0.1rem; }
+.details-note .note-ok { color: var(--primary); }
+.details-note.warn { color: var(--chart-4); }
+
+.upload-btn { flex-shrink: 0; }
+
+.upload-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid color-mix(in oklch, var(--destructive) 30%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklch, var(--destructive) 10%, transparent);
+  color: oklch(0.7 0.19 25);
+  font-size: 0.8rem;
+}
+
+.upload-error ng-icon { flex-shrink: 0; margin-top: 0.1rem; }
+
+/* Upload progress */
+.upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 6px;
+}
+
+.progress-text {
+  min-width: 36px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-align: right;
+}
+
+
+/* ═══ Library ═══ */
+.empty-state .import-btn { margin-top: 0.5rem; }
+
+/* Tout / Musique / Instrumentals: a segmented control */
+.kind-filter {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+
+.kind-filter button {
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.kind-filter button:hover { color: var(--heading); background: var(--surface-raised); }
+
+.kind-filter button[aria-pressed="true"] {
+  background: var(--heading);
+  color: var(--primary-foreground);
+}
+
+/* "Instru" tag next to the title of an instrumental */
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.title-line .track-title { min-width: 0; }
+
+.kind-tag {
+  flex-shrink: 0;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid color-mix(in oklch, var(--chart-2) 45%, transparent);
+  border-radius: 4px;
+  color: var(--chart-2);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.library-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.library-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.library-title {
+  display: flex;
+  flex-shrink: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 auto 0 0.25rem;
+  font-size: 1.35rem;
+  color: var(--heading);
+}
+
+.library-count {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-pill);
+  background: var(--secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+
+/* Tracklist, as on streaming apps: # | title | album | added | file | duration | actions */
+.tracklist {
+  display: grid;
+  --tracklist-columns: 2.5rem minmax(0, 4fr) minmax(0, 3fr) 7.5rem 7.5rem 3.5rem 2.5rem;
+}
+
+.tracklist-head,
+.track-card {
+  display: grid;
+  grid-template-columns: var(--tracklist-columns);
+  align-items: center;
+  gap: 1rem;
+  padding: 0 0.75rem;
+}
+
+.tracklist-head {
+  height: 2.25rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.tracklist-head .col-duration ng-icon { font-size: 0.95rem; }
+
+.track-card {
+  min-height: 3.5rem;
+  padding-block: 0.4rem;
+  border-radius: 14px;
+  transition: background-color 0.15s ease;
+}
+
+.track-card:hover,
+.track-card:focus-within {
+  background: var(--surface-raised);
+}
+
+.track-card.ghost-card {
+  grid-template-columns: 2.5rem minmax(0, 4fr) minmax(0, 3fr);
+  opacity: 0.7;
+}
+
+/* Number, replaced by a play button on hover */
+.col-index {
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.col-index > * { grid-area: 1 / 1; }
+
+.index-play {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--heading);
+  font-size: 1.05rem;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.index-play:hover { color: var(--primary); }
+
+.track-card:hover .index-number,
+.track-card:focus-within .index-number { opacity: 0; }
+
+.track-card:hover .index-play,
+.track-card:focus-within .index-play { opacity: 1; }
+
+/* Title: cover, title and artist */
+.col-title {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.track-thumb {
+  flex-shrink: 0;
+  width: 40px;
+  --cover-radius: 4px;
+  --cover-icon: 1rem;
+}
+
+.ghost-cover {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.track-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track-title,
+.track-artist,
+.track-filename,
+.col-album {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.track-title:hover { text-decoration: underline; }
+
+.track-artist,
+.track-filename {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.track-artist.unknown { font-style: italic; }
+
+.track-filename {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.file-icon { flex-shrink: 0; font-size: 0.75rem; }
+
+.track-card:hover .track-artist,
+.track-card:hover .col-album { color: var(--foreground); }
+
+.col-album,
+.col-date,
+.track-meta,
+.col-duration {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.col-date,
+.track-meta { white-space: nowrap; }
+
+.col-duration {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tracklist-head .col-duration { display: flex; justify-content: flex-end; }
+
+/* Delete only shows on the hovered row (always on touch screens). */
+.track-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.delete-btn { opacity: 0; }
+.track-card:hover .delete-btn,
+.track-card:focus-within .delete-btn,
+.delete-btn.busy { opacity: 1; }
+.delete-btn:hover { color: var(--danger) !important; }
+
+@media (hover: none) {
+  .delete-btn { opacity: 1; }
+}
+
+.upload-progress.inline { min-width: 0; }
+
+/* Skeleton loading */
+.skeleton-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.skeleton-card {
+  height: 56px;
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-raised) 50%, var(--surface) 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0;
+}
+
+.page-info {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+/* ═══ Responsive ═══ */
+@media (max-width: 1024px) {
+  /* The latest upload goes under the text. */
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-feature { max-width: 460px; }
+  .hero-wave { height: 20%; }
+  .details-row { grid-template-columns: 112px minmax(0, 1fr); }
+  .cover-box { width: 112px; }
+  .info-grid {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* The file column goes first, then the date, when space runs short. */
+  .tracklist { --tracklist-columns: 2.5rem minmax(0, 4fr) minmax(0, 3fr) 7.5rem 3.5rem 2.5rem; }
+  .tracklist .track-meta { display: none; }
+}
+
+@media (max-width: 768px) {
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar .search { flex-basis: auto; }
+  .kind-filter { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+  .library-header { flex-wrap: wrap; }
+
+  /* Phones: title and duration only, like a mobile player. */
+  .tracklist { --tracklist-columns: 1.75rem minmax(0, 1fr) 3rem 2.25rem; }
+  .tracklist-head,
+  .track-card { gap: 0.6rem; padding-inline: 0.35rem; }
+  .tracklist .col-album,
+  .tracklist .col-date { display: none; }
+  .track-card.ghost-card { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .track-card.ghost-card .upload-progress { grid-column: 2; }
+}
+
+@media (max-width: 480px) {
+  .feature-main { grid-template-columns: 104px minmax(0, 1fr); }
+  .feature-cover { width: 104px; }
+  .feature-info { padding-bottom: 0; padding-right: 3rem; align-self: center; }
+  .feature-play { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .feature-main:hover .feature-play { transform: translateY(-50%); }
+  .library-page { gap: 1.75rem; }
+  .upload-panel { padding: 0.75rem; }
+  .hero { padding: 1.75rem 1.25rem; border-radius: 24px; }
+  .cta { width: 100%; }
+  .hero-ctas { width: 100%; }
+  .library-panel { padding: 0.75rem 0.5rem; border-radius: 20px; }
+  .details-row { grid-template-columns: 80px minmax(0, 1fr); gap: 0.85rem; }
+  .cover-box { width: 80px; }
+  .details-fields { grid-template-columns: minmax(0, 1fr); }
+  .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .details-foot { flex-direction: column; align-items: stretch; }
+  .upload-btn { width: 100%; }
+}

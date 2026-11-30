@@ -1,35 +1,388 @@
+@import 'tailwindcss';
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #17312a;
-  background: #f3f7f5;
+  --radius: 0.875rem;
+  /* Graphite with a hint of green: dark, but never a flat black. */
+  --background: oklch(0.145 0.006 165);
+  --foreground: oklch(0.96 0.003 165);
+  /* Solid surfaces, one step lighter each: depth comes from contrast, not blur. */
+  --card: oklch(0.195 0.007 165);
+  --card-foreground: oklch(0.96 0.003 165);
+  --popover: oklch(0.215 0.007 165);
+  --popover-foreground: oklch(0.96 0.003 165);
+  /* The brand green: emerald, ink text on it (7:1). */
+  --primary: oklch(0.72 0.15 163);
+  --primary-foreground: oklch(0.2 0.04 165);
+  --secondary: oklch(0.225 0.007 165);
+  --secondary-foreground: oklch(0.96 0.003 165);
+  --muted: oklch(0.25 0.008 165);
+  /* 5:1 on cards and inputs: readable even at small sizes (WCAG AA). */
+  --muted-foreground: oklch(0.72 0.01 165);
+  --accent: oklch(0.25 0.008 165);
+  --accent-foreground: oklch(0.96 0.003 165);
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 9%);
+  /* Inputs keep a stronger edge: 3:1 against the card (WCAG non-text contrast). */
+  --input: oklch(1 0 0 / 22%);
+  --ring: oklch(0.72 0.15 163);
+  --chart-1: oklch(0.72 0.15 163);
+  --chart-2: oklch(0.7 0.13 175);
+  --chart-3: oklch(0.55 0.08 200);
+  --chart-4: oklch(0.83 0.16 85);
+  --chart-5: oklch(0.77 0.17 65);
+  --sidebar: oklch(0.175 0.006 165);
+  --sidebar-foreground: oklch(0.96 0.003 165);
+  --sidebar-primary: oklch(0.72 0.15 163);
+  --sidebar-primary-foreground: oklch(0.2 0.04 165);
+  --sidebar-accent: oklch(0.25 0.008 165);
+  --sidebar-accent-foreground: oklch(0.96 0.003 165);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.72 0.15 163);
+
+  /* ── mash tokens: use these instead of raw colors in components ── */
+  --heading: oklch(1 0 0);
+  --ink: oklch(0.2 0.04 165);
+  --danger: oklch(0.7 0.19 25);
+  --warning: oklch(0.83 0.16 85);
+  --success: oklch(0.72 0.15 163);
+  --placeholder: oklch(0.62 0.01 165);
+  --surface-sunken: oklch(0.12 0.005 165);
+  /* Surfaces: page < surface < raised (hover, selected). */
+  --surface: oklch(0.195 0.007 165);
+  --surface-raised: oklch(0.235 0.008 165);
+  --line: oklch(1 0 0 / 9%);
+  --shadow-lg: 0 20px 40px -24px oklch(0 0 0 / 70%);
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  /* Breakpoints (plain values: CSS variables cannot be used in @media):
+     480px phone · 640px large phone · 768px tablet · 1024px laptop. */
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 5vw; color: white; background: #123d32; }
-header small { opacity: 0.7; }
-nav { display: flex; gap: 1rem; }
-a { color: #1d755e; }
-header a { color: white; }
-main { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
-.hero { margin-bottom: 1rem; padding: 2rem; color: white; background: linear-gradient(120deg, #123d32, #276c57); border-radius: 20px; }
-.eyebrow { letter-spacing: 0.15em; font-size: 0.75rem; }
-.grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
-.card { padding: 1.3rem; background: white; border-radius: 16px; box-shadow: 0 8px 25px #17312a14; }
-.card form, label { display: grid; gap: 0.4rem; }
-label { margin: 0.8rem 0; }
-input { padding: 0.75rem; border: 1px solid #b8cbc5; border-radius: 8px; }
-button { padding: 0.7rem 1rem; color: white; background: #1d755e; border: 0; border-radius: 8px; cursor: pointer; }
-button:disabled { opacity: 0.45; }
-.row, .track, .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.track { padding: 0.8rem 0; border-bottom: 1px solid #e1ebe7; }
-.track small { display: block; color: #61756f; }
-.pager { margin: 1rem 0; }
-audio { width: 100%; }
-.error { color: #a33; }
 
-@media (max-width: 720px) {
-  header, .grid { display: block; }
-  nav { margin-top: 1rem; }
-  .grid .card { margin-bottom: 1rem; }
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-track {
+  border-radius: 5px;
+  background: var(--muted);
+}
+
+/* Base layout */
+html {
+  min-height: 100%;
+  background: var(--background);
+}
+
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--foreground);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, p { margin-top: 0; }
+h1, h2, h3 { font-family: var(--font-display); }
+h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 800; letter-spacing: -0.035em; }
+h2 { font-size: 1.3rem; font-weight: 750; letter-spacing: -0.02em; }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Error text */
+.error { color: var(--danger); }
+
+/* Keyboard focus: visible on every interactive element, never on mouse clicks.
+   In the base layer, so components that draw their own ring (zard buttons) keep it. */
+@layer base {
+  :where(a, button, [role="button"], [role="radio"], [tabindex], summary, select, input[type="checkbox"], input[type="radio"], input[type="range"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible { transform: none; text-decoration: none; }
+
+/* ═══ Shared page parts ═══
+   Pages use these classes as they are; a page only adds what is specific to it. */
+@layer components {
+
+  .page-hero { margin-bottom: 2.5rem; }
+  .page-hero h1 { margin-bottom: 0.3rem; color: var(--heading); }
+  .hero-sub { margin: 0; color: var(--muted-foreground); font-size: 1rem; }
+
+  .eyebrow {
+    margin: 0 0 0.5rem;
+    color: var(--primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Plain panel: the base surface of every block */
+  .panel-surface {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+
+  .card-title-row { display: flex; align-items: center; gap: 0.5rem; }
+  .title-icon { font-size: 1.1rem; color: var(--primary); }
+
+  .error-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in oklch, var(--destructive) 25%, transparent);
+    border-radius: var(--r-sm);
+    background: color-mix(in oklch, var(--destructive) 10%, transparent);
+    color: var(--danger);
+    font-size: 0.875rem;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 3rem 1rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    color: var(--muted-foreground);
+    text-align: center;
+  }
+
+  .empty-state p { margin: 0; }
+  .empty-icon { margin-bottom: 0.25rem; font-size: 2.75rem; opacity: 0.35; }
+  .empty-hint { margin-bottom: 0.5rem !important; font-size: 0.875rem; }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface-raised) 50%, var(--surface) 75%);
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+
+  /* Forms */
+  .field { display: grid; gap: 0.4rem; }
+  .field-label { color: var(--muted-foreground); font-size: 0.875rem; font-weight: 600; }
+  .field-help { color: var(--muted-foreground); font-size: 0.8rem; }
+  .field-error { color: var(--danger); font-size: 0.8rem; }
+
+  .mash-input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--input);
+    border-radius: var(--r-sm);
+    background: var(--surface-sunken);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .mash-input::placeholder { color: var(--placeholder); }
+
+  .mash-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
+  }
+
+  .mash-input[aria-invalid='true'] { border-color: var(--danger); }
+
+  .mash-input[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--danger) 18%, transparent);
+  }
+
+  /* Search box: an icon and an input in one bordered field. */
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0 1rem;
+    border: 1px solid var(--input);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--muted-foreground);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    height: 2.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .search input::placeholder { color: var(--placeholder); }
+
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: oklch(1 0 0 / 4%);
+    color: var(--foreground);
+    font: 600 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+/* Animations */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px color-mix(in oklch, var(--primary) 10%, transparent); }
+  50% { box-shadow: 0 0 40px color-mix(in oklch, var(--primary) 20%, transparent); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+/* Users who ask for less motion get none of the decorative animations. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

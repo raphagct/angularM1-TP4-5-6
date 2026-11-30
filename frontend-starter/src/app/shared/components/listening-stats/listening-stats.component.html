@@ -1,0 +1,199 @@
+<section class="listening-stats" aria-labelledby="stats-title">
+  <header class="section-head">
+    <div>
+      <h2 id="stats-title">Vos écoutes</h2>
+      <p class="section-sub">
+        Temps passé dans le lecteur.
+        @if (stats(); as s) {
+          Jours et heures selon le fuseau {{ s.timeZone }}.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="error-box" role="alert">
+      <span>Impossible de charger vos statistiques.</span>
+      <button z-button zType="outline" zSize="sm" (click)="load()">
+        <ng-icon name="lucideRefreshCw" /> Réessayer
+      </button>
+    </div>
+  } @else if (loading() && !stats()) {
+    <div class="tiles" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="tile skeleton"></div>
+      }
+    </div>
+    <div class="panel skeleton chart-skeleton" aria-hidden="true"></div>
+  } @else if (stats(); as s) {
+    @if (!hasListens()) {
+      <div class="empty panel">
+        <ng-icon name="lucideHeadphones" class="empty-icon" />
+        <div>
+          <p class="empty-title">Aucune écoute pour l’instant</p>
+          <p class="empty-text">Écoutez un morceau de votre bibliothèque : votre temps d’écoute, vos heures préférées et vos artistes favoris apparaîtront ici.</p>
+        </div>
+        <a z-button zSize="sm" class="empty-cta" routerLink="/tracks">Ouvrir ma bibliothèque</a>
+      </div>
+    } @else {
+      <!-- Key figures -->
+      <div class="tiles">
+        <div class="tile">
+          <span class="tile-label"><ng-icon name="lucideHeadphones" /> Écoute totale</span>
+          <span class="tile-value">{{ s.listening.totalSeconds | listenTime }}</span>
+          <span class="tile-sub">{{ s.listening.plays | number }} {{ s.listening.plays > 1 ? 'écoutes' : 'écoute' }} · {{ s.listening.activeDays }} {{ s.listening.activeDays > 1 ? 'jours' : 'jour' }}</span>
+        </div>
+
+        <div class="tile">
+          <span class="tile-label"><ng-icon name="lucideClock" /> 7 derniers jours</span>
+          <span class="tile-value">{{ week().current | listenTime }}</span>
+          @if (week().change; as change) {
+            <span class="tile-sub delta" [class.up]="change > 0" [class.down]="change < 0">
+              <ng-icon [name]="change > 0 ? 'lucideArrowUpRight' : 'lucideArrowDownRight'" />
+              {{ change > 0 ? '+' : '' }}{{ change }} % par rapport à la semaine dernière
+            </span>
+          } @else if (week().change === 0) {
+            <span class="tile-sub">Comme la semaine dernière</span>
+          } @else {
+            <span class="tile-sub">Aucune écoute la semaine précédente</span>
+          }
+        </div>
+
+        <div class="tile">
+          <span class="tile-label"><ng-icon name="lucideFlame" /> Série</span>
+          <span class="tile-value">{{ s.listening.streak.current }} {{ s.listening.streak.current > 1 ? 'jours' : 'jour' }}</span>
+          <span class="tile-sub">Record : {{ s.listening.streak.best }} {{ s.listening.streak.best > 1 ? 'jours' : 'jour' }}</span>
+        </div>
+
+        <div class="tile">
+          <span class="tile-label"><ng-icon name="lucideSunMoon" /> Moment préféré</span>
+          <span class="tile-value">{{ favoriteHour()?.label ?? '–' }}</span>
+          <span class="tile-sub">{{ favoriteHour()?.description }}</span>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts">
+        <figure class="panel chart">
+          <figcaption>
+            <span class="chart-title">14 derniers jours</span>
+            <span class="chart-sub">Temps d’écoute par jour</span>
+          </figcaption>
+          <div class="columns" aria-hidden="true">
+            @for (col of dayColumns(); track col.key) {
+              <div class="slot">
+                <div class="tip">{{ col.name }} · {{ col.seconds | listenTime }}</div>
+                @if (col.peak) {
+                  <span class="cap-label" [style.bottom.%]="col.height">{{ col.seconds | listenTime }}</span>
+                }
+                <div class="bar" [class.empty]="!col.seconds" [style.height.%]="col.height"></div>
+              </div>
+            }
+          </div>
+          <div class="ticks" aria-hidden="true">
+            @for (col of dayColumns(); track col.key) {
+              <span>{{ col.tick }}</span>
+            }
+          </div>
+          <table class="sr-only">
+            <caption>Temps d’écoute sur les 14 derniers jours</caption>
+            <tr><th scope="col">Jour</th><th scope="col">Temps d’écoute</th></tr>
+            @for (col of dayColumns(); track col.key) {
+              <tr><td>{{ col.name }}</td><td>{{ col.seconds | listenTime }}</td></tr>
+            }
+          </table>
+        </figure>
+
+        <figure class="panel chart">
+          <figcaption>
+            <span class="chart-title">Quand vous écoutez</span>
+            <span class="chart-sub">Écoute totale par heure de la journée</span>
+          </figcaption>
+          <div class="columns hours" aria-hidden="true">
+            @for (col of hourColumns(); track col.key) {
+              <div class="slot">
+                <div class="tip">{{ col.name }} · {{ col.seconds | listenTime }}</div>
+                @if (col.peak) {
+                  <span class="cap-label" [style.bottom.%]="col.height">{{ col.seconds | listenTime }}</span>
+                }
+                <div class="bar" [class.muted]="!col.peak" [class.empty]="!col.seconds" [style.height.%]="col.height"></div>
+              </div>
+            }
+          </div>
+          <div class="ticks hours" aria-hidden="true">
+            @for (col of hourColumns(); track col.key) {
+              <span>{{ col.tick }}</span>
+            }
+          </div>
+          <table class="sr-only">
+            <caption>Temps d’écoute par heure de la journée</caption>
+            <tr><th scope="col">Heure</th><th scope="col">Temps d’écoute</th></tr>
+            @for (col of hourColumns(); track col.key) {
+              <tr><td>{{ col.name }}</td><td>{{ col.seconds | listenTime }}</td></tr>
+            }
+          </table>
+        </figure>
+      </div>
+    }
+
+    <!-- Rankings -->
+    <div class="rankings" [class.single]="!hasListens()">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Artistes favoris</h3>
+          <div class="toggle" role="group" aria-label="Classer les artistes par">
+            <button type="button" [attr.aria-pressed]="ranking() === 'listening'" [disabled]="!hasListens()" (click)="setRanking('listening')">Écoute</button>
+            <button type="button" [attr.aria-pressed]="ranking() === 'library'" (click)="setRanking('library')">Bibliothèque</button>
+          </div>
+        </div>
+        @if (artistRows().length) {
+          <ol class="artist-list">
+            @for (row of artistRows(); track row.artist; let i = $index) {
+              <li class="artist-row">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="artist-main">
+                  <div class="artist-line">
+                    <span class="artist-name" [title]="row.artist">{{ row.artist }}</span>
+                    <span class="artist-value">{{ row.value }}@if (row.detail) {<span class="artist-detail"> · {{ row.detail }}</span>}</span>
+                  </div>
+                  <div class="meter" aria-hidden="true"><div class="meter-fill" [style.width.%]="row.width"></div></div>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="panel-empty">Importez des morceaux avec un tag artiste pour voir votre classement.</p>
+        }
+        @if (ranking() === 'library' && s.library.tracks) {
+          <p class="panel-foot">{{ s.library.artists }} {{ s.library.artists > 1 ? 'artistes' : 'artiste' }} · {{ s.library.tracks }} {{ s.library.tracks > 1 ? 'morceaux' : 'morceau' }} · {{ s.library.totalDuration | listenTime }} de musique</p>
+        }
+      </div>
+
+      @if (hasListens()) {
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Morceaux les plus écoutés</h3>
+          </div>
+          <ol class="track-list">
+            @for (t of s.listening.topTracks; track t.id; let i = $index) {
+              <li>
+                <a class="track-row" [routerLink]="['/tracks', t.id]">
+                  <span class="rank">{{ i + 1 }}</span>
+                  <app-track-cover class="track-cover" [trackId]="t.id" [hasCover]="t.hasCover" [alt]="'Pochette de ' + t.title" />
+                  <span class="track-text">
+                    <span class="track-title">{{ t.title }}</span>
+                    <span class="track-artist">{{ t.artist || 'Artiste inconnu' }}</span>
+                  </span>
+                  <span class="track-value">
+                    {{ t.seconds | listenTime }}
+                    <span class="track-plays">{{ t.plays }} {{ t.plays > 1 ? 'écoutes' : 'écoute' }}</span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ol>
+        </div>
+      }
+    </div>
+  }
+</section>

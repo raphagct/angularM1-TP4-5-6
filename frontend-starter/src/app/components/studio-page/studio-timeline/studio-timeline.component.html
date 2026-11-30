@@ -1,0 +1,54 @@
+<div class="labels" aria-hidden="true">
+  <span class="label ruler-label"></span>
+  <span class="label instrumental-label">Beat</span>
+  <span class="label voice-label" [style.height.px]="layout().height">Vocals</span>
+</div>
+
+<div class="scroller" #scroller>
+  <div class="area" #area [style.width.px]="width()" [style.--step]="step() * pixelsPerSecond() + 'px'">
+    <div class="ruler" (pointerdown)="onBackgroundDown($event)">
+      @for (tick of ticks(); track tick.left) {
+        <span class="tick" [style.left.px]="tick.left">{{ tick.label }}</span>
+      }
+    </div>
+
+    <div class="lane instrumental-lane" (pointerdown)="onBackgroundDown($event)">
+      @if (instrumental(); as instrumental) {
+        <div class="instrumental" [style.width.px]="instrumentalWidth()" [title]="instrumental.title">
+          <app-clip-wave class="wave" [peaks]="instrumental.peaks" color="oklch(0.72 0.15 163 / 0.55)" />
+        </div>
+      }
+    </div>
+
+    <div class="lane voice-lane" [style.height.px]="layout().height" (pointerdown)="onBackgroundDown($event)">
+      @for (band of layout().bands; track band.clip.id) {
+        <div
+          class="clip"
+          role="button"
+          tabindex="0"
+          [class.selected]="band.clip.id === selectedId()"
+          [style.left.px]="band.left"
+          [style.width.px]="band.width"
+          [style.top.px]="band.top + 4"
+          [style.height.px]="rowHeight - 8"
+          [attr.aria-label]="band.label"
+          [attr.aria-pressed]="band.clip.id === selectedId()"
+          (pointerdown)="onClipDown($event, band.clip, 'move')"
+          (focus)="select.emit(band.clip.id)"
+        >
+          <app-clip-wave class="wave" [peaks]="takes().get(band.clip.takeId)?.peaks ?? []" [from]="band.from" [to]="band.to" />
+          <span class="clip-name">{{ band.number }}</span>
+          <span class="handle handle-start" title="Rogner le début" (pointerdown)="onClipDown($event, band.clip, 'start')"></span>
+          <span class="handle handle-end" title="Rogner la fin" (pointerdown)="onClipDown($event, band.clip, 'end')"></span>
+        </div>
+      }
+      @if (layout().live; as liveBand) {
+        <div class="clip live" [style.left.px]="liveBand.left" [style.width.px]="liveBand.width" [style.top.px]="liveBand.top + 4" [style.height.px]="rowHeight - 8">
+          <app-clip-wave class="wave" [peaks]="live()?.peaks ?? []" color="oklch(0.75 0.2 25 / 0.8)" />
+        </div>
+      }
+    </div>
+
+    <div class="playhead" [style.transform]="'translateX(' + playheadX() + 'px)'" aria-hidden="true"></div>
+  </div>
+</div>

@@ -1,14 +1,146 @@
-<section class="card">
-  <h1>Mon profil</h1>
-  <button type="button" (click)="load()">Charger mon profil</button>
-  @if (auth.currentUser(); as user) {
-    <p>
-      <b>{{ user.name }}</b><br />{{ user.email }}<br />
-      Membre depuis {{ user.createdAt.slice(0, 10) }}
-    </p>
-    <form [formGroup]="form" (ngSubmit)="save()">
-      <label>Nouveau nom<input formControlName="name" /></label>
-      <button type="submit">Enregistrer</button>
-    </form>
+<section class="profile-page animate-fade-in-up">
+  @if (loadError()) {
+    <div class="error-box" role="alert">
+      <span>Impossible de charger votre profil.</span>
+      <button z-button zType="outline" zSize="sm" (click)="load()">
+        <ng-icon name="lucideRefreshCw" /> Réessayer
+      </button>
+    </div>
   }
+
+  <!-- Identity banner: who is signed in, and the key numbers of the account -->
+  <header class="profile-header" aria-label="Résumé du compte">
+    @if (loading() && !user()) {
+      <div class="avatar skeleton"></div>
+      <div class="identity">
+        <div class="skeleton line wide"></div>
+        <div class="skeleton line"></div>
+      </div>
+    } @else {
+      <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+      <div class="identity">
+        <p class="eyebrow">MON PROFIL</p>
+        <h1 class="identity-name">{{ user()?.name ?? 'Profil' }}</h1>
+        <p class="identity-email">{{ user()?.email ?? auth.currentUser()?.email }}</p>
+      </div>
+
+      <div class="stats">
+        <a routerLink="/tracks" class="stat" aria-label="Ouvrir ma bibliothèque">
+          <span class="stat-value">{{ trackCount() ?? '–' }}</span>
+          <span class="stat-label"><ng-icon name="lucideMusic" /> Morceaux</span>
+        </a>
+        <a routerLink="/blindtest" class="stat" aria-label="Ouvrir le blind test">
+          <span class="stat-value">{{ blindtestGames() }}</span>
+          <span class="stat-label"><ng-icon name="lucideGamepad2" /> {{ blindtestGames() > 1 ? 'Parties' : 'Partie' }}</span>
+        </a>
+        @if (user(); as u) {
+          <div class="stat">
+            <span class="stat-value">{{ u.createdAt | date: 'MMM y' }}</span>
+            <span class="stat-label"><ng-icon name="lucideCalendar" /> Membre depuis</span>
+          </div>
+        }
+      </div>
+    }
+  </header>
+
+  <app-listening-stats />
+
+  <app-blindtest-stats />
+
+  <!-- Account settings -->
+  <section class="settings" aria-labelledby="settings-title">
+    <header class="section-head">
+      <h2 id="settings-title">Compte</h2>
+      <p class="section-sub">Vos informations et votre session.</p>
+    </header>
+
+    <div class="settings-grid">
+      <z-card>
+        <z-card-header>
+          <z-card-title [zTitle]="infoTitle" />
+          <ng-template #infoTitle>
+            <span class="card-title-row">
+              <ng-icon name="lucideUser" class="title-icon" />
+              Informations personnelles
+            </span>
+          </ng-template>
+          <z-card-description zDescription="Votre nom est affiché dans l’application. Les modifications sont enregistrées quand vous cliquez sur Enregistrer." />
+        </z-card-header>
+
+        <z-card-content>
+          @if (loading() && !user()) {
+            <div class="skeleton-form"></div>
+          } @else {
+            <form [formGroup]="form" (ngSubmit)="save()" class="profile-form" id="profile-form">
+              <div class="field">
+                <label class="field-label" for="profile-name">Nom affiché</label>
+                <input
+                  id="profile-name"
+                  class="mash-input"
+                  type="text"
+                  formControlName="name"
+                  autocomplete="name"
+                  placeholder="Votre nom"
+                  [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+                  aria-describedby="profile-name-help"
+                />
+                @if (form.controls.name.invalid && (form.controls.name.touched || form.controls.name.dirty)) {
+                  <span class="field-error" id="profile-name-help">Votre nom doit contenir au moins 2 caractères.</span>
+                } @else {
+                  <span class="field-help" id="profile-name-help">Au moins 2 caractères.</span>
+                }
+              </div>
+
+              <div class="field">
+                <span class="field-label">E-mail</span>
+                <div class="readonly-value">
+                  <ng-icon name="lucideMail" />
+                  <span>{{ user()?.email ?? auth.currentUser()?.email }}</span>
+                  <ng-icon name="lucideLock" class="lock-icon" />
+                </div>
+                <span class="field-help">Sert à vous connecter. Il ne peut pas être modifié.</span>
+              </div>
+            </form>
+          }
+        </z-card-content>
+
+        <z-card-footer class="form-actions">
+          @if (form.dirty) {
+            <button z-button zType="ghost" type="button" (click)="cancel()" [zDisabled]="saving()">Annuler</button>
+          }
+          <button
+            z-button
+            type="submit"
+            form="profile-form"
+            [zDisabled]="form.invalid || form.pristine || loading() || saving()"
+            [zLoading]="saving()"
+          >
+            @if (!saving()) {
+              <ng-icon name="lucideSave" />
+            }
+            Enregistrer
+          </button>
+        </z-card-footer>
+      </z-card>
+
+      <z-card class="session-card">
+        <z-card-header>
+          <z-card-title [zTitle]="sessionTitle" />
+          <ng-template #sessionTitle>
+            <span class="card-title-row">
+              <ng-icon name="lucideMonitor" class="title-icon" />
+              Session
+            </span>
+          </ng-template>
+          <z-card-description zDescription="Vous êtes connecté sur cet appareil." />
+        </z-card-header>
+        <z-card-content class="session-content">
+          <p>La déconnexion supprime votre session de ce navigateur. Vos morceaux restent dans votre bibliothèque.</p>
+          <button z-button zType="outline" type="button" (click)="logout()" class="logout-btn">
+            <ng-icon name="lucideLogOut" /> Se déconnecter
+          </button>
+        </z-card-content>
+      </z-card>
+    </div>
+  </section>
 </section>

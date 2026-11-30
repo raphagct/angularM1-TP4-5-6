@@ -1,0 +1,149 @@
+@let s = summary();
+<section class="blindtest-stats" aria-labelledby="blindtest-stats-title">
+  <header class="section-head">
+    <div>
+      <h2 id="blindtest-stats-title">Blind test</h2>
+      <p class="section-sub">Vos parties jouées sur ce navigateur.</p>
+    </div>
+    @if (s.games) {
+      <a z-button zType="outline" zSize="sm" routerLink="/blindtest">
+        <ng-icon name="lucideGamepad2" /> Jouer
+      </a>
+    }
+  </header>
+
+  @if (!s.games) {
+    <div class="empty panel">
+      <ng-icon name="lucideGamepad2" class="empty-icon" />
+      <div>
+        <p class="empty-title">Aucune partie pour l’instant</p>
+        <p class="empty-text">Lancez un blind test sur votre bibliothèque : votre précision, vos réflexes et vos records apparaîtront ici.</p>
+      </div>
+      <a z-button zSize="sm" class="empty-cta" routerLink="/blindtest">Lancer une partie</a>
+    </div>
+  } @else {
+    <!-- Key figures -->
+    <div class="tiles">
+      <div class="tile">
+        <span class="tile-label"><ng-icon name="lucideGamepad2" /> Parties</span>
+        <span class="tile-value">{{ s.games | number }}</span>
+        <span class="tile-sub">{{ s.rounds | number }} {{ s.rounds > 1 ? 'manches' : 'manche' }} · série max {{ s.bestStreak }}</span>
+      </div>
+
+      <div class="tile">
+        <span class="tile-label"><ng-icon name="lucideTarget" /> Précision</span>
+        <span class="tile-value">{{ s.accuracy }} %</span>
+        <span class="tile-sub">{{ s.correct | number }} / {{ s.rounds | number }} morceaux trouvés</span>
+      </div>
+
+      <div class="tile">
+        <span class="tile-label"><ng-icon name="lucideTrophy" /> Meilleur score</span>
+        <span class="tile-value">{{ s.bestGame ? (s.bestGame.score | number) + ' pts' : '–' }}</span>
+        <span class="tile-sub">
+          @if (s.bestGame; as best) {
+            en {{ best.rounds }} manches · {{ best.playedAt | date: 'd MMM' }}
+          } @else {
+            {{ s.pointsPerRound | number }} pts par manche
+          }
+        </span>
+      </div>
+
+      <div class="tile">
+        <span class="tile-label"><ng-icon name="lucideTimer" /> Temps de réponse</span>
+        <span class="tile-value">{{ s.meanAnswerSeconds !== null ? (s.meanAnswerSeconds | number: '1.1-1') + ' s' : '–' }}</span>
+        @if (s.fastest; as fastest) {
+          <span class="tile-sub" [title]="fastest.title">
+            <ng-icon name="lucideZap" class="zap" /> Record {{ fastest.seconds | number: '1.1-1' }} s · {{ fastest.title }}
+          </span>
+        } @else {
+          <span class="tile-sub">Moyenne des bonnes réponses</span>
+        }
+      </div>
+    </div>
+
+    <!-- Recent games -->
+    <figure class="panel chart">
+      <figcaption>
+        <span class="chart-title">Dernières parties</span>
+        <span class="chart-sub">Part de morceaux trouvés à chaque partie · {{ s.pointsPerRound | number }} pts par manche en moyenne</span>
+      </figcaption>
+      <div class="columns" aria-hidden="true">
+        @for (game of s.recent; track $index) {
+          <div class="slot">
+            <div class="tip">{{ game.playedAt | date: 'd MMM, HH:mm' }} · {{ game.correct }}/{{ game.rounds }} · {{ game.score | number }} pts</div>
+            <span class="cap-label" [style.bottom.%]="game.accuracy">{{ game.accuracy }} %</span>
+            <div class="bar" [class.low]="game.accuracy < 50" [style.height.%]="game.accuracy"></div>
+          </div>
+        }
+      </div>
+      <table class="sr-only">
+        <caption>Résultats des dernières parties</caption>
+        <tr><th scope="col">Date</th><th scope="col">Trouvés</th><th scope="col">Score</th></tr>
+        @for (game of s.recent; track $index) {
+          <tr>
+            <td>{{ game.playedAt | date: 'd MMM, HH:mm' }}</td>
+            <td>{{ game.correct }} / {{ game.rounds }}</td>
+            <td>{{ game.score | number }} pts</td>
+          </tr>
+        }
+      </table>
+    </figure>
+
+    <!-- Tracks -->
+    @if (s.bestKnown.length || s.nemesis.length) {
+      <div class="rankings">
+        <div class="panel">
+          <h3><ng-icon name="lucideFlame" class="title-icon ok" /> Vos points forts</h3>
+          @if (s.bestKnown.length) {
+            <ol class="track-list">
+              @for (t of s.bestKnown; track t.trackId) {
+                <li>
+                  <a class="track-row" [routerLink]="['/tracks', t.trackId]">
+                    <app-track-cover class="track-cover" [trackId]="t.trackId" [hasCover]="!!t.hasCover" [alt]="'Pochette de ' + t.title" />
+                    <span class="track-text">
+                      <span class="track-title">{{ t.title }}</span>
+                      <span class="track-artist">{{ t.artist || 'Artiste inconnu' }}</span>
+                    </span>
+                    <span class="track-value">
+                      {{ t.found }}× trouvé
+                      @if (t.meanSeconds !== null) {
+                        <span class="track-sub">en {{ t.meanSeconds | number: '1.1-1' }} s</span>
+                      }
+                    </span>
+                  </a>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="panel-empty">Aucun morceau trouvé pour l’instant.</p>
+          }
+        </div>
+
+        <div class="panel">
+          <h3><ng-icon name="lucideSkull" class="title-icon bad" /> Vos bêtes noires</h3>
+          @if (s.nemesis.length) {
+            <ol class="track-list">
+              @for (t of s.nemesis; track t.trackId) {
+                <li>
+                  <a class="track-row" [routerLink]="['/tracks', t.trackId]">
+                    <app-track-cover class="track-cover" [trackId]="t.trackId" [hasCover]="!!t.hasCover" [alt]="'Pochette de ' + t.title" />
+                    <span class="track-text">
+                      <span class="track-title">{{ t.title }}</span>
+                      <span class="track-artist">{{ t.artist || 'Artiste inconnu' }}</span>
+                    </span>
+                    <span class="track-value">
+                      {{ t.missed }}× raté
+                      <span class="track-sub">{{ t.found }}× trouvé</span>
+                    </span>
+                  </a>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="panel-empty">Aucun morceau raté : sans faute !</p>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

@@ -1,45 +1,392 @@
-<section>
-  <div class="hero">
-    <p class="eyebrow">MA BIBLIOTHÈQUE</p>
-    <h1>Backing tracks</h1>
-    <p>Importez, retrouvez et écoutez vos morceaux de travail.</p>
+<!-- The whole page is a drop target: a file dropped anywhere goes to the import panel. -->
+<section
+  class="library-page animate-fade-in-up"
+  [class.dragging]="isDragging()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <!-- ═══ Hero: a solid green block, the import as the main action, the latest covers ═══ -->
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="hero-kicker">
+        @if (total()) {
+          {{ total() }} {{ total() > 1 ? 'sons' : 'son' }} dans votre bibliothèque
+        } @else {
+          Votre studio musical
+        }
+      </p>
+      <h1 class="hero-title">{{ greetingWord() }}{{ firstName() ? ', ' + firstName() : '' }}.</h1>
+      <p class="hero-lead">Importez un son, isolez les vocals, rejouez par-dessus. Tout votre studio au même endroit.</p>
+
+      <div class="hero-ctas">
+        <label class="cta cta-ink" [class.busy]="uploading()" [class.over]="isDragging()">
+          <input type="file" accept="audio/*" class="sr-only" (change)="choose($event)" [disabled]="uploading()" aria-label="Importer un fichier audio" />
+          <ng-icon [name]="uploading() ? 'lucideLoaderCircle' : 'lucideUpload'" [class.animate-spin]="uploading()" />
+          @if (uploading()) {
+            Envoi… {{ uploadProgress() }} %
+          } @else {
+            Importer un son
+          }
+        </label>
+        <a class="cta cta-line" routerLink="/studio">
+          <ng-icon name="lucideMic" />
+          Ouvrir le studio
+        </a>
+      </div>
+      <p class="hero-hint">Ou glissez-déposez un fichier sur la page · MP3, WAV, OGG, M4A · 25 Mo max</p>
+    </div>
+
+    <!-- The latest upload, large and playable, and the three before it -->
+    <div class="hero-feature">
+      @if (mosaic()[0]; as latest) {
+        <button type="button" class="feature-main" (click)="play(latest)" [attr.aria-label]="'Écouter ' + latest.title">
+          <app-track-cover class="feature-cover" [trackId]="latest.id" [hasCover]="!!latest.hasCover" [alt]="''" />
+          <span class="feature-info">
+            <span class="feature-label">Dernier ajout</span>
+            <span class="feature-title">{{ latest.title }}</span>
+            <span class="feature-artist">{{ latest.artist || 'Artiste inconnu' }}</span>
+          </span>
+          <span class="feature-play" aria-hidden="true"><ng-icon name="lucidePlay" /></span>
+        </button>
+        <div class="feature-rest">
+          @for (track of mosaic().slice(1); track $index) {
+            @if (track) {
+              <button type="button" class="rest-tile" (click)="play(track)" [attr.aria-label]="'Écouter ' + track.title" [title]="track.title">
+                <app-track-cover class="rest-cover" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="''" />
+              </button>
+            } @else {
+              <span class="rest-tile empty" aria-hidden="true"><ng-icon name="lucideMusic" /></span>
+            }
+          }
+        </div>
+      } @else {
+        <div class="feature-main empty">
+          <ng-icon name="lucideMusic" />
+          <span>Votre premier son apparaîtra ici</span>
+        </div>
+      }
+    </div>
+
+    <!-- A waveform drawn in ink along the bottom of the block -->
+    <div class="hero-wave" aria-hidden="true">
+      @for (height of heroWave; track $index) {
+        <span [style.height.%]="height"></span>
+      }
+    </div>
+  </header>
+
+  <!-- Search and filters, above everything they act on -->
+  <div class="toolbar">
+    <label class="search">
+      <ng-icon name="lucideSearch" />
+      <input type="search" placeholder="Rechercher un titre, un artiste, un album…" aria-label="Rechercher dans vos morceaux"
+        [value]="query()" (input)="search($any($event.target).value)" />
+      @if (query()) {
+        <button type="button" class="search-clear" (click)="search('')" aria-label="Effacer la recherche"><ng-icon name="lucideX" /></button>
+      }
+    </label>
+    <div class="kind-filter" role="group" aria-label="Type de morceau">
+      <button type="button" [attr.aria-pressed]="kind() === 'all'" (click)="setKind('all')">Tout</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'song'" (click)="setKind('song')">Musique</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'instrumental'" (click)="setKind('instrumental')">Instrumentals</button>
+    </div>
   </div>
 
-  <div class="grid">
-    <article class="card">
-      <h2>Importer</h2>
-      <label>Titre<input [formControl]="title" /></label>
-      <label>Fichier audio<input type="file" accept="audio/*" (change)="choose($event)" /></label>
-      <button type="button" (click)="upload()" [disabled]="!file">Envoyer</button>
-    </article>
-
-    <article class="card">
-      <div class="row">
-        <h2>Mes pistes</h2>
-        <button type="button" (click)="load()">Actualiser</button>
+  <!-- A file dragged over the page: the whole window becomes the drop zone. -->
+  @if (isDragging()) {
+    <div class="drop-overlay" aria-hidden="true">
+      <div class="drop-overlay-box">
+        <ng-icon name="lucideUpload" />
+        <p>{{ file() ? 'Déposez pour remplacer le fichier' : 'Déposez votre fichier audio pour l’importer' }}</p>
+        <span>MP3, WAV, OGG ou M4A · 25 Mo max</span>
       </div>
-      @if (loading()) {
-        <p>Chargement…</p>
-      }
-      @for (track of tracks(); track track.id) {
-        <div class="track">
-          <div>
-            <b>{{ track.title }}</b>
-            <small>{{ track.originalName }} · {{ track.size }} Ko</small>
+    </div>
+  }
+
+  @if (uploadError()) {
+    <p class="upload-error" role="alert">
+      <ng-icon name="lucideCircleAlert" />
+      {{ uploadError() }}
+    </p>
+  }
+
+  <!-- ═══ Import: shown once a file is chosen ═══ -->
+  @if (file(); as file) {
+  <section class="upload-panel open" aria-labelledby="details-title">
+    <div class="dropzone has-file">
+        <ng-icon name="lucideFileAudio" class="file-row-icon" />
+        <div class="file-row-info">
+          <span class="file-row-name">{{ file.name }}</span>
+          <span class="file-row-meta">Le titre, l’artiste, l’album et la pochette sont lus depuis le fichier.</span>
+        </div>
+        <label class="file-row-action" [class.disabled]="uploading()">
+          Changer
+          <input type="file" accept="audio/*" class="sr-only" (change)="choose($event)" [disabled]="uploading()" aria-label="Choisir un autre fichier audio" />
+        </label>
+        <button type="button" class="icon-btn" (click)="clearFile()" [disabled]="uploading()" aria-label="Retirer le fichier">
+          <ng-icon name="lucideX" />
+        </button>
+    </div>
+
+    <!-- Details: filled from the file tags, editable right away -->
+      <section class="details" aria-labelledby="details-title">
+        <div class="details-head">
+          <h3 id="details-title">Détails du morceau</h3>
+        </div>
+
+        <div class="details-row">
+          <div class="cover-box" [class.skeleton]="readingTags()">
+            @if (coverPreview()) {
+              <img [src]="coverPreview()" alt="Pochette lue depuis le fichier" class="cover-preview" />
+            } @else if (!readingTags()) {
+              <div class="cover-none">
+                <ng-icon name="lucideImageOff" />
+                <span>Pas de pochette</span>
+              </div>
+            }
           </div>
-          <button type="button" (click)="play(track)" [attr.aria-label]="'Lire ' + track.title">▶</button>
+
+          <div class="details-fields">
+            <div class="field wide">
+              <label class="input-label" for="track-title">Titre</label>
+              <input id="track-title" class="mash-input" [formControl]="title"
+                [placeholder]="readingTags() ? 'Lecture des tags…' : 'Rempli depuis votre fichier'" />
+            </div>
+            <div class="field">
+              <label class="input-label" for="track-artist">Artiste</label>
+              <input id="track-artist" class="mash-input" [formControl]="form.controls.artist"
+                [placeholder]="!readingTags() ? 'Artiste inconnu' : 'Rempli depuis votre fichier'" />
+            </div>
+            <div class="field">
+              <label class="input-label" for="track-album">Album</label>
+              <input id="track-album" class="mash-input" [formControl]="form.controls.album"
+                [placeholder]="!readingTags() ? 'Album inconnu' : 'Rempli depuis votre fichier'" />
+            </div>
+            <label class="instru-check" [class.checked]="instrumental.value">
+              <input type="checkbox" [formControl]="instrumental" />
+              <span class="check-text">
+                <span class="check-title">C’est un instrumental</span>
+                <span class="check-hint">Beat, karaoké, backing track… Il sera rangé dans les Instrumentals, sans recherche de paroles.</span>
+              </span>
+            </label>
+          </div>
+
+          <dl class="info-grid" aria-label="Informations sur le fichier">
+            <div><dt>Format</dt><dd>{{ formatOf(file) }}</dd></div>
+            <div><dt>Durée</dt><dd>{{ audioInfo()?.duration | duration }}</dd></div>
+            <div><dt>Taille</dt><dd>{{ file.size | fileSize }}</dd></div>
+            <div><dt>Bitrate</dt><dd>{{ audioInfo()?.bitrate ? (audioInfo()!.bitrate! / 1000 | number:'1.0-0') + ' kbit/s' : '–' }}</dd></div>
+          </dl>
+        </div>
+
+        <div class="details-foot">
+          <div class="details-status">
+            @if (uploading()) {
+              <div class="upload-progress">
+                <z-progress [value]="uploadProgress()" class="progress-bar" />
+                <span class="progress-text">{{ uploadProgress() }}%</span>
+              </div>
+            } @else if (readingTags()) {
+              <p class="details-note">Lecture des tags du fichier…</p>
+            } @else if (detailsSource() === 'tags') {
+              <p class="details-note">
+                <ng-icon name="lucideCheck" class="note-ok" />
+                Lus depuis les tags du fichier : corrigez-les directement si besoin.
+              </p>
+            } @else if (detailsSource() === 'filename') {
+              <p class="details-note warn">
+                <ng-icon name="lucideCircleAlert" />
+                Aucun tag dans ce fichier : le titre vient de son nom. Complétez les champs si besoin.
+              </p>
+            }
+          </div>
+          <button z-button class="upload-btn" (click)="upload()" [zDisabled]="uploading() || readingTags()" [zLoading]="uploading()">
+            @if (uploading()) {
+              Envoi en cours…
+            } @else {
+              <ng-icon name="lucideUpload" />
+              Ajouter à ma bibliothèque
+            }
+          </button>
+        </div>
+      </section>
+  </section>
+  }
+
+  @if (!filtering()) {
+    <app-library-home [version]="libraryVersion()" (filter)="search($event)" (showKind)="setKind($event)" />
+  }
+
+  <!-- ═══ Every track ═══ -->
+  <section class="library-panel" aria-labelledby="library-title">
+    <div class="library-header">
+      <h2 class="library-title" id="library-title">
+        @if (searching()) {
+          Résultats pour « {{ query().trim() }} »
+        } @else if (kind() === 'song') {
+          Musique
+        } @else if (kind() === 'instrumental') {
+          Instrumentals
+        } @else {
+          Tous les morceaux
+        }
+        @if (filtering() ? !searchLoading() : total()) {
+          <span class="library-count">{{ filtering() ? shownTracks().length : total() }}</span>
+        }
+      </h2>
+      @if (searching()) {
+        <button z-button zType="ghost" zSize="sm" (click)="search('')">Effacer</button>
+      }
+      <button z-button zType="ghost" zSize="sm" (click)="load()" aria-label="Actualiser la liste" title="Actualiser">
+        <ng-icon name="lucideRefreshCw" />
+      </button>
+    </div>
+
+    @if (loading() || searchLoading()) {
+      <div class="skeleton-list" aria-busy="true">
+        @for (i of [1,2,3]; track i) {
+          <div class="skeleton-card"></div>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <div class="error-box" role="alert">
+        <span>{{ error() }}</span>
+        <button z-button zType="outline" zSize="sm" (click)="load()">Réessayer</button>
+      </div>
+    }
+
+    <div class="tracklist" role="list" aria-label="Mes morceaux">
+      @if (shownTracks().length || ghostFile()) {
+        <div class="tracklist-head" aria-hidden="true">
+          <span class="col-index">#</span>
+          <span>Titre</span>
+          <span class="col-album">Album</span>
+          <span class="col-date">Ajouté le</span>
+          <span class="track-meta">Fichier</span>
+          <span class="col-duration"><ng-icon name="lucideClock" /></span>
+          <span></span>
+        </div>
+      }
+
+      @if (ghostFile()) {
+        <div class="track-card ghost-card" role="listitem">
+          <span class="col-index"><ng-icon name="lucideUpload" /></span>
+          <div class="col-title">
+            <span class="ghost-cover" aria-hidden="true"><ng-icon name="lucideMusic" /></span>
+            <span class="track-text">
+              <span class="track-title">{{ title.value || ghostFile()?.name }}</span>
+              <span class="track-filename">{{ ghostFile()?.name }}</span>
+            </span>
+          </div>
+          <div class="upload-progress inline">
+            <z-progress [value]="uploadProgress()" class="progress-bar" />
+            <span class="progress-text">{{ uploadProgress() }}%</span>
+          </div>
+        </div>
+      }
+
+      @for (track of shownTracks(); track track.id; let i = $index) {
+        <div class="track-card" role="listitem" (dblclick)="play(track)">
+          <span class="col-index">
+            <span class="index-number">{{ filtering() ? i + 1 : (page() - 1) * limit() + i + 1 }}</span>
+            <button type="button" class="index-play" (click)="play(track)" [attr.aria-label]="'Écouter ' + track.title">
+              <ng-icon name="lucidePlay" />
+            </button>
+          </span>
+
+          <div class="col-title">
+            <app-track-cover class="track-thumb" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="'Pochette de ' + track.title" />
+            <span class="track-text">
+              <span class="title-line">
+                <button type="button" class="track-title" (click)="play(track)" [title]="track.title">{{ track.title }}</button>
+                @if (isInstrumental(track)) {
+                  <span class="kind-tag">Instru</span>
+                }
+              </span>
+              @if (track.artist) {
+                <span class="track-artist">{{ track.artist }}</span>
+              } @else if (!track.album) {
+                <span class="track-filename">
+                  <ng-icon name="lucideFile" class="file-icon" />
+                  {{ track.originalName }}
+                </span>
+              } @else {
+                <span class="track-artist unknown">Artiste inconnu</span>
+              }
+            </span>
+          </div>
+
+          <span class="col-album" [title]="track.album ?? ''">{{ track.album || '–' }}</span>
+          <span class="col-date">{{ track.createdAt | date: 'd MMM y' }}</span>
+          <span class="track-meta">{{ track.mimeType | audioFormat: track.originalName }} · {{ track.size | fileSize }}</span>
+          <span class="col-duration">{{ track.duration ? (track.duration | duration) : '–' }}</span>
+
+          <div class="track-actions">
+            <button z-button zType="ghost" zSize="sm" zShape="circle" (click)="confirmDelete(track)" [zDisabled]="deleting().has(track.id)" [attr.aria-label]="'Supprimer ' + track.title" class="delete-btn" [class.busy]="deleting().has(track.id)">
+              @if (deleting().has(track.id)) {
+                <ng-icon name="lucideRefreshCw" class="animate-spin" />
+              } @else {
+                <ng-icon name="lucideTrash2" />
+              }
+            </button>
+          </div>
         </div>
       } @empty {
-        <p>Aucune piste.</p>
+        @if (searching() && !searchLoading()) {
+          <div class="empty-state">
+            <ng-icon name="lucideSearch" class="empty-icon" />
+            <p>Aucun morceau ne correspond à « {{ query() }} »</p>
+            <p class="empty-hint">Essayez un autre titre, artiste ou album.</p>
+          </div>
+        } @else if (filtering() && !searchLoading()) {
+          <div class="empty-state">
+            <ng-icon [name]="kind() === 'instrumental' ? 'lucideAudioLines' : 'lucideMusic'" class="empty-icon" />
+            <p>{{ kind() === 'instrumental' ? 'Aucun instrumental pour l’instant' : 'Aucune musique avec voix pour l’instant' }}</p>
+            <p class="empty-hint">Un morceau est rangé dans les instrumentals quand son titre, son album ou son genre contient « instrumental », « instru », « type beat », « karaoké »…</p>
+          </div>
+        } @else if (!loading() && !filtering() && !error() && !ghostFile()) {
+          <div class="empty-state">
+            <ng-icon name="lucideMusic" class="empty-icon" />
+            <p>Aucun morceau pour l’instant</p>
+            <p class="empty-hint">Glissez-déposez un fichier audio sur la page, ou choisissez-en un.</p>
+            <label class="import-btn">
+              <ng-icon name="lucideFolderOpen" />
+              <span>Parcourir les fichiers</span>
+              <input type="file" accept="audio/*" class="sr-only" (change)="choose($event)" aria-label="Choisir un fichier audio" />
+            </label>
+          </div>
+        }
       }
-      <div class="pager">
-        <button type="button" (click)="go(page() - 1)" [disabled]="page() === 1">Préc.</button>
-        <span>Page {{ page() }} / {{ pages() }}</span>
-        <button type="button" (click)="go(page() + 1)" [disabled]="page() === pages()">Suiv.</button>
-      </div>
-      @if (audioUrl()) {
-        <audio [src]="audioUrl()" controls autoplay></audio>
-      }
-    </article>
-  </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (total() > limit() && !filtering()) {
+      <nav class="pagination" aria-label="Pages">
+        <button z-button zType="ghost" zSize="sm" (click)="go(page() - 1)" [zDisabled]="page() <= 1" aria-label="Page précédente">
+          <ng-icon name="lucideChevronLeft" />
+        </button>
+        <span class="page-info" aria-current="page">{{ page() }} / {{ totalPages }}</span>
+        <button z-button zType="ghost" zSize="sm" (click)="go(page() + 1)" [zDisabled]="page() >= totalPages" aria-label="Page suivante">
+          <ng-icon name="lucideChevronRight" />
+        </button>
+      </nav>
+    }
+  </section>
 </section>
+
+<!-- Delete Confirmation Dialog -->
+<z-dialog [(zVisible)]="deleteDialogVisible">
+  <z-dialog-header>
+    <z-dialog-title>Supprimer le morceau</z-dialog-title>
+    <z-dialog-description>
+      Voulez-vous vraiment supprimer « {{ trackToDelete()?.title }} » ? Cette action est irréversible.
+    </z-dialog-description>
+  </z-dialog-header>
+  <z-dialog-footer>
+    <button z-button zType="ghost" z-dialog-close>Annuler</button>
+    <button z-button zType="destructive" (click)="executeDelete()">Supprimer</button>
+  </z-dialog-footer>
+</z-dialog>

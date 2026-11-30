@@ -1,0 +1,199 @@
+:host {
+  --ruler: 28px;
+  --instrumental: 72px;
+  --label: 64px;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  user-select: none;
+}
+
+/* Lane names, outside the scrolling area */
+.labels {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: var(--label);
+  border-right: 1px solid var(--border);
+  background: var(--card);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border-bottom: 1px solid oklch(1 0 0 / 8%);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ruler-label { height: var(--ruler); }
+.instrumental-label { height: var(--instrumental); color: var(--primary); }
+.voice-label { border-bottom: 0; color: var(--danger); }
+
+.scroller {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: oklch(1 0 0 / 20%) transparent;
+}
+
+.area {
+  position: relative;
+  min-width: 100%;
+  /* Faint vertical lines on each labelled tick. */
+  background-image: linear-gradient(90deg, oklch(1 0 0 / 5%) 1px, transparent 1px);
+  background-size: var(--step, 100px) 100%;
+}
+
+.ruler {
+  position: relative;
+  height: var(--ruler);
+  border-bottom: 1px solid oklch(1 0 0 / 8%);
+  background: var(--surface);
+  cursor: text;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0.35rem 0 0 0.3rem;
+  border-left: 1px solid oklch(1 0 0 / 22%);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lane {
+  position: relative;
+  border-bottom: 1px solid oklch(1 0 0 / 8%);
+}
+
+.instrumental-lane { height: var(--instrumental); }
+.voice-lane { min-height: 64px; border-bottom: 0; }
+
+.instrumental {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--primary) 35%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  inset: 4px 0;
+}
+
+/* Recorded bands */
+.clip {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--danger) 60%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklch, var(--danger) 22%, transparent);
+  cursor: grab;
+  touch-action: none;
+  transition: box-shadow 0.15s, background 0.15s;
+}
+
+.clip:hover { background: color-mix(in oklch, var(--danger) 30%, transparent); }
+.clip:active { cursor: grabbing; }
+.clip:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+.clip.selected {
+  border-color: var(--heading);
+  background: color-mix(in oklch, var(--danger) 38%, transparent);
+  box-shadow: 0 0 0 1px #fff, 0 6px 20px oklch(0 0 0 / 45%);
+}
+
+.clip.live {
+  border-style: dashed;
+  background: color-mix(in oklch, var(--danger) 14%, transparent);
+  cursor: default;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { background: color-mix(in oklch, var(--danger) 26%, transparent); }
+}
+
+.clip-name {
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  color: var(--heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  pointer-events: none;
+  text-shadow: 0 1px 2px oklch(0 0 0 / 60%);
+}
+
+/* Edges: drag to shorten or lengthen the band. */
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 40%;
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s;
+}
+
+.handle-start { left: 0; }
+.handle-start::after { left: 2px; }
+.handle-end { right: 0; }
+.handle-end::after { right: 2px; }
+.clip:hover .handle::after,
+.clip.selected .handle::after { opacity: 0.85; }
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 8px oklch(1 0 0 / 60%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border: 6px solid transparent;
+  border-top-color: var(--heading);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip.live { animation: none; }
+}

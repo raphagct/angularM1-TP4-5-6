@@ -1,0 +1,95 @@
+@if (loading()) {
+  <div class="quick-grid" aria-busy="true">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      <div class="quick-tile skeleton"></div>
+    }
+  </div>
+} @else if (tracks()?.length) {
+  <!-- Your essentials: most played, then the latest uploads -->
+  <section class="quick" aria-labelledby="shelf-quick">
+    <header class="shelf-head">
+      <h2 id="shelf-quick">Vos incontournables</h2>
+    </header>
+    <!-- 2 or 4 tiles fill two columns; otherwise three, so no tile is left alone on its row. -->
+    <div class="quick-grid" [class.two-cols]="quick().length % 2 === 0 && quick().length < 6">
+      @for (track of quick(); track track.id; let i = $index) {
+        <button type="button" class="quick-tile" (click)="play(track)" [attr.aria-label]="'Écouter ' + track.title">
+          <span class="quick-rank" aria-hidden="true">{{ i + 1 }}</span>
+          <app-track-cover class="quick-cover" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="''" />
+          <span class="quick-text">
+            <span class="quick-title">{{ track.title }}</span>
+            @if (track.artist) {
+              <span class="quick-artist">{{ track.artist }}</span>
+            }
+          </span>
+          <span class="play-fab small" aria-hidden="true"><ng-icon name="lucidePlay" /></span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Songs and instrumentals: one shelf each, newest first -->
+  @if (songs().length) {
+    <ng-container *ngTemplateOutlet="trackShelf; context: { id: 'shelf-songs', title: 'Musique', items: songs(), kind: 'song' }" />
+  }
+  @if (instrumentals().length) {
+    <ng-container *ngTemplateOutlet="trackShelf; context: { id: 'shelf-instrumentals', title: 'Instrumentals', items: instrumentals(), kind: 'instrumental' }" />
+  }
+
+  <!-- Artists of the songs -->
+  @if (artists().length) {
+    <section class="shelf" aria-labelledby="shelf-artists">
+      <header class="shelf-head">
+        <h2 id="shelf-artists">Vos artistes</h2>
+        <div class="shelf-nav">
+          <button type="button" (click)="scroll(artistRow, -1)" aria-label="Défiler vers la gauche"><ng-icon name="lucideChevronLeft" /></button>
+          <button type="button" (click)="scroll(artistRow, 1)" aria-label="Défiler vers la droite"><ng-icon name="lucideChevronRight" /></button>
+        </div>
+      </header>
+      <div class="shelf-row" #artistRow>
+        @for (artist of artists(); track artist.name) {
+          <button type="button" class="card artist" (click)="choose(artist.name)" [attr.aria-label]="'Voir les morceaux de ' + artist.name">
+            <span class="card-art">
+              <app-track-cover class="card-cover" [trackId]="artist.cover.id" [hasCover]="!!artist.cover.hasCover" [alt]="''" />
+            </span>
+            <span class="card-title">{{ artist.name }}</span>
+            <span class="card-sub">{{ artist.tracks }} {{ artist.tracks > 1 ? 'morceaux' : 'morceau' }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+}
+
+<ng-template #trackShelf let-id="id" let-title="title" let-items="items" let-kind="kind">
+  <section class="shelf" [attr.aria-labelledby]="id">
+    <header class="shelf-head">
+      <h2 [id]="id">
+        {{ title }}
+        <span class="shelf-count">{{ count(kind) }}</span>
+      </h2>
+      <div class="shelf-actions">
+        <button type="button" class="see-all" (click)="showKind.emit(kind)">Tout afficher</button>
+        <div class="shelf-nav">
+          <button type="button" (click)="scroll(row, -1)" aria-label="Défiler vers la gauche"><ng-icon name="lucideChevronLeft" /></button>
+          <button type="button" (click)="scroll(row, 1)" aria-label="Défiler vers la droite"><ng-icon name="lucideChevronRight" /></button>
+        </div>
+      </div>
+    </header>
+    <div class="shelf-row" #row>
+      @for (track of items; track track.id) {
+        <button type="button" class="card" [class.instrumental]="kind === 'instrumental'" (click)="play(track)" [attr.aria-label]="'Écouter ' + track.title">
+          <span class="card-art">
+            <app-track-cover class="card-cover" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="''" />
+            @if (kind === 'instrumental') {
+              <span class="kind-tag" aria-hidden="true"><ng-icon name="lucideAudioLines" /> Instru</span>
+            }
+            <span class="play-fab" aria-hidden="true"><ng-icon name="lucidePlay" /></span>
+          </span>
+          <span class="card-title">{{ track.title }}</span>
+          <span class="card-sub">{{ track.artist || 'Artiste inconnu' }}</span>
+        </button>
+      }
+    </div>
+  </section>
+</ng-template>

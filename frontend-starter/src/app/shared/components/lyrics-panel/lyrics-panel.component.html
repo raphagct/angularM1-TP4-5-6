@@ -1,0 +1,131 @@
+<section class="lyrics" [class.fullscreen]="fullscreen()" aria-labelledby="lyrics-title">
+  <header class="lyrics-head">
+    <h2 id="lyrics-title"><ng-icon name="lucideMicVocal" /> Paroles</h2>
+    <div class="actions">
+      @if (lyrics() && !editing()) {
+        <button type="button" class="icon-action" (click)="startEditing()" aria-label="Modifier les paroles" title="Modifier les paroles">
+          <ng-icon name="lucidePencil" />
+        </button>
+        <button type="button" class="icon-action" (click)="searchAgain()" [disabled]="loading()" aria-label="Rechercher à nouveau les paroles" title="Rechercher à nouveau les paroles">
+          <ng-icon name="lucideSearch" />
+        </button>
+      }
+      <button
+        type="button"
+        class="icon-action"
+        (click)="toggleFullscreen()"
+        [attr.aria-label]="fullscreen() ? 'Quitter le plein écran' : 'Plein écran'"
+        [title]="fullscreen() ? 'Quitter le plein écran' : 'Plein écran'"
+      >
+        <ng-icon [name]="fullscreen() ? 'lucideMinimize2' : 'lucideMaximize2'" />
+      </button>
+    </div>
+  </header>
+
+  @if (editing()) {
+    <form class="editor" [formGroup]="form" (ngSubmit)="save()">
+      <label class="editor-label" for="lyrics-text">Collez les paroles</label>
+      <p class="editor-help" id="lyrics-help">
+        Les lignes comme <code>[00:12.30] texte</code> sont synchronisées avec le morceau. Le texte brut est affiché sans synchronisation.
+      </p>
+      <textarea
+        id="lyrics-text"
+        formControlName="text"
+        rows="12"
+        spellcheck="false"
+        aria-describedby="lyrics-help"
+        placeholder="[00:12.30] Première ligne&#10;[00:15.80] Deuxième ligne"
+      ></textarea>
+      <label class="check">
+        <input type="checkbox" formControlName="instrumental" />
+        Ce morceau est instrumental
+      </label>
+      @if (error()) {
+        <p class="editor-error" role="alert">{{ error() }}</p>
+      }
+      <div class="editor-actions">
+        <button z-button zType="ghost" type="button" (click)="cancelEditing()" [zDisabled]="saving()">Annuler</button>
+        <button
+          z-button
+          type="submit"
+          [zLoading]="saving()"
+          [zDisabled]="saving() || (!form.value.text?.trim() && !form.value.instrumental)"
+        >
+          Enregistrer les paroles
+        </button>
+      </div>
+    </form>
+  } @else if (loading()) {
+    <div class="state" aria-live="polite">
+      <div class="skeleton-lines" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <p class="visually-hidden">Recherche des paroles…</p>
+    </div>
+  } @else if (error()) {
+    <div class="state" role="alert">
+      <p class="state-title">{{ error() }}</p>
+      <button z-button zType="outline" zSize="sm" (click)="load()"><ng-icon name="lucideRefreshCw" /> Réessayer</button>
+    </div>
+  } @else if (lyrics(); as l) {
+    @if (l.instrumental) {
+      <div class="state">
+        <p class="state-title">♪ Instrumental</p>
+        <p class="state-text">Ce morceau n’a pas de paroles. Profitez de la musique.</p>
+      </div>
+    } @else if (synced()) {
+      <div
+        #scroller
+        class="scroller"
+        tabindex="0"
+        aria-label="Paroles synchronisées"
+        (wheel)="onManualScroll()"
+        (touchmove)="onManualScroll()"
+        (keydown.arrowdown)="onManualScroll()"
+        (keydown.arrowup)="onManualScroll()"
+      >
+        <ol class="lines">
+          @for (line of lines(); track $index; let i = $index) {
+            <li [attr.data-line]="i">
+              <button
+                type="button"
+                class="line"
+                [class.active]="i === activeIndex()"
+                [class.past]="i < activeIndex()"
+                [class.break]="!line.text"
+                [attr.aria-current]="i === activeIndex() ? 'true' : null"
+                (click)="onLineClick(line.time)"
+              >
+                {{ line.text || '♪' }}
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+      @if (!following()) {
+        <button type="button" class="resync" (click)="resumeFollowing()">
+          <ng-icon name="lucideCrosshair" /> Revenir à la ligne en cours
+        </button>
+      }
+    } @else if (hasText()) {
+      <p class="unsynced-note">Ces paroles ne sont pas encore synchronisées avec le morceau.</p>
+      <div class="scroller plain" tabindex="0" aria-label="Paroles">
+        @for (line of plainLines(); track $index) {
+          <p class="plain-line" [class.gap]="!line.trim()">{{ line }}</p>
+        }
+      </div>
+    } @else {
+      <div class="state">
+        <p class="state-title">Aucune parole trouvée pour ce morceau</p>
+        <p class="state-text">Collez-les vous-même, idéalement au format LRC pour les synchroniser avec le morceau.</p>
+        <button z-button zSize="sm" class="add-btn" (click)="startEditing()"><ng-icon name="lucidePencil" /> Ajouter des paroles</button>
+      </div>
+    }
+
+    @if (l.source === 'lrclib') {
+      <p class="credit">Paroles fournies par <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a></p>
+    } @else if (l.source === 'manual') {
+      <p class="credit">Paroles ajoutées par vous</p>
+    }
+  }
+</section>

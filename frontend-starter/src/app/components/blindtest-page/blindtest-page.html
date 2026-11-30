@@ -1,0 +1,260 @@
+<!-- Hidden player: the source is set for each round, never shown to the player. -->
+<audio
+  #player
+  preload="auto"
+  (loadedmetadata)="onMetadata()"
+  (playing)="onPlaying()"
+  (waiting)="onWaiting()"
+  (ended)="onEnded()"
+  (error)="onError()"
+></audio>
+
+<section class="animate-fade-in-up">
+  @switch (phase()) {
+    <!-- ═══ Settings ═══ -->
+    @case ('setup') {
+      <div class="page-hero">
+        <p class="eyebrow">BLIND TEST</p>
+        <h1>Trouve le morceau</h1>
+        <p class="hero-sub">Un extrait de votre bibliothèque est joué : trouvez le morceau le plus vite possible.</p>
+      </div>
+
+      @if (loading()) {
+        <div class="setup-card skeleton" aria-busy="true"></div>
+      } @else if (error()) {
+        <div class="error-box" role="alert">
+          {{ error() }}
+          <button z-button zType="outline" zSize="sm" (click)="load()">Réessayer</button>
+        </div>
+      } @else if (playable().length < minTracks) {
+        <div class="empty-state">
+          <ng-icon name="lucideMusic" class="empty-icon" />
+          <p>Pas assez de morceaux pour jouer</p>
+          <p class="empty-hint">Ajoutez au moins {{ minTracks }} morceaux différents à votre bibliothèque (les instrumentals ne comptent pas).</p>
+          <a z-button zType="outline" routerLink="/tracks">Aller à ma bibliothèque</a>
+        </div>
+      } @else {
+        <div class="setup-card">
+          <div class="setup-visual" aria-hidden="true">
+            <div class="disc"><span>?</span></div>
+          </div>
+
+          <div class="setup-body">
+            <p class="library-count">
+              <ng-icon name="lucideMusic" />
+              {{ playable().length }} morceaux en jeu
+            </p>
+
+            <div class="option-group">
+              <span class="option-label" id="rounds-label">Manches</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="rounds-label" (keydown)="onRadioKey($event, 'rounds')">
+                @for (option of roundOptions(); track option) {
+                  <button type="button" role="radio" [attr.aria-checked]="roundCount() === option" [attr.tabindex]="roundCount() === option ? 0 : -1" [class.active]="roundCount() === option" (click)="roundCount.set(option)">
+                    {{ roundLabel(option) }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="option-group">
+              <span class="option-label" id="clip-label">Durée de l’extrait</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="clip-label" (keydown)="onRadioKey($event, 'clip')">
+                @for (option of clipOptions; track option) {
+                  <button type="button" role="radio" [attr.aria-checked]="clipSeconds() === option" [attr.tabindex]="clipSeconds() === option ? 0 : -1" [class.active]="clipSeconds() === option" (click)="clipSeconds.set(option)">
+                    {{ option }} s
+                  </button>
+                }
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li><kbd>1</kbd>–<kbd>4</kbd> ou un clic pour répondre, <kbd>Entrée</kbd> pour la manche suivante</li>
+              <li>1000 pts pour une réponse immédiate, jusqu’à 200 à la dernière seconde</li>
+              <li><ng-icon name="lucideFlame" class="flame" /> +100 par bonne réponse d’affilée (jusqu’à +500)</li>
+            </ul>
+
+            <div class="setup-footer">
+              @if (bestScore(); as best) {
+                <span class="best">
+                  <ng-icon name="lucideTrophy" />
+                  Record pour {{ roundCount() }} manches : <strong>{{ best | number }}</strong>
+                </span>
+              }
+              <button z-button class="start-btn" (click)="start()">
+                <ng-icon name="lucidePlay" />
+                Commencer
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ═══ Results ═══ -->
+    @case ('finished') {
+      <div class="results">
+        <div class="results-hero">
+          <ng-icon name="lucideTrophy" class="trophy" />
+          <p class="eyebrow">PARTIE TERMINÉE</p>
+          <p class="final-score">{{ score() | number }} <span>pts</span></p>
+          <p class="final-sub">
+            {{ correctCount() }} / {{ rounds().length }} morceaux trouvés
+            @if (bestStreak() > 1) {
+              · meilleure série {{ bestStreak() }}
+            }
+          </p>
+          @if (newRecord()) {
+            <span class="record"><ng-icon name="lucideCrown" /> Nouveau record !</span>
+          } @else if (bestScore(); as best) {
+            <span class="best">Record pour {{ rounds().length }} manches : <strong>{{ best | number }}</strong></span>
+          }
+          <div class="results-actions">
+            <button z-button (click)="start()">
+              <ng-icon name="lucideRotateCcw" />
+              Rejouer
+            </button>
+            <button z-button zType="outline" (click)="quit()">
+              <ng-icon name="lucideSettings2" />
+              Réglages
+            </button>
+          </div>
+        </div>
+
+        <ol class="recap" aria-label="Résumé des manches">
+          @for (result of results(); track $index) {
+            <li class="recap-row" [class.ok]="result.correct">
+              <span class="recap-num">{{ $index + 1 }}</span>
+              <app-track-cover class="recap-cover" [trackId]="result.round.answer.id" [hasCover]="!!result.round.answer.hasCover" [alt]="'Pochette de ' + result.round.answer.title" />
+              <span class="recap-text">
+                <a class="recap-title" [routerLink]="['/tracks', result.round.answer.id]">{{ result.round.answer.title }}</a>
+                <span class="recap-artist">{{ result.round.answer.artist || 'Artiste inconnu' }}</span>
+              </span>
+              <span class="recap-time">
+                @if (result.correct) {
+                  {{ result.seconds | number: '1.1-1' }} s
+                } @else if (timedOut(result)) {
+                  Temps écoulé
+                } @else if (result.chosenId) {
+                  Raté
+                } @else {
+                  Passé
+                }
+              </span>
+              <span class="recap-points">+{{ result.points | number }}</span>
+              <ng-icon [name]="result.correct ? 'lucideCheck' : 'lucideX'" class="recap-icon" />
+            </li>
+          }
+        </ol>
+      </div>
+    }
+
+    <!-- ═══ Game (playing / revealed) ═══ -->
+    @default {
+      @if (round(); as round) {
+        <div class="game">
+          <div class="game-bar">
+            <span class="round-label">Manche <strong>{{ index() + 1 }}</strong> / {{ rounds().length }}</span>
+            <span class="streak" [class.hot]="streak() >= 2" [attr.aria-label]="'Série : ' + streak()">
+              <ng-icon name="lucideFlame" /> {{ streak() }}
+            </span>
+            <span class="score-label"><strong>{{ score() | number }}</strong> pts</span>
+            <button z-button zType="ghost" zSize="sm" (click)="quit()">Quitter</button>
+          </div>
+
+          <div class="stage">
+            @if (lastResult(); as result) {
+              <div class="reveal">
+                <app-track-cover class="reveal-cover" [trackId]="round.answer.id" [hasCover]="!!round.answer.hasCover" [alt]="'Pochette de ' + round.answer.title" />
+                <div class="reveal-text" aria-live="polite">
+                  <p class="verdict" [class.ok]="result.correct">
+                    @if (result.correct) {
+                      <ng-icon name="lucideCircleCheck" /> Bravo !
+                    } @else if (timedOut(result)) {
+                      <ng-icon name="lucideTimer" /> Temps écoulé
+                    } @else if (result.chosenId) {
+                      <ng-icon name="lucideCircleX" /> Raté
+                    } @else {
+                      <ng-icon name="lucideSkipForward" /> Passé
+                    }
+                  </p>
+                  <h2 class="reveal-title">{{ round.answer.title }}</h2>
+                  <p class="reveal-artist">{{ round.answer.artist || 'Artiste inconnu' }}</p>
+                  @if (result.correct) {
+                    <p class="gain">
+                      +{{ result.points | number }}
+                      <span>
+                        en {{ result.seconds | number: '1.1-1' }} s
+                        @if (result.bonus) {
+                          · série +{{ result.bonus }}
+                        }
+                      </span>
+                    </p>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="mystery">
+                <div class="disc" [class.spinning]="started() && !buffering()" aria-hidden="true"><span>?</span></div>
+                <div class="equalizer" [class.active]="started() && !buffering()" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <p class="status" aria-live="polite">
+                  @if (audioError()) {
+                    Cet extrait ne peut pas être lu : passez la manche.
+                  } @else if (needsClick()) {
+                    <button z-button zSize="sm" (click)="resume()"><ng-icon name="lucidePlay" /> Lire l’extrait</button>
+                  } @else if (buffering()) {
+                    Chargement de l’extrait…
+                  } @else {
+                    Écoutez…
+                  }
+                </p>
+              </div>
+              <div class="countdown" role="progressbar" aria-label="Temps restant" [attr.aria-valuenow]="remaining()" aria-valuemin="0" [attr.aria-valuemax]="clipSeconds()">
+                <div class="countdown-fill" [class.low]="remaining() <= 3" [style.transform]="'scaleX(' + (1 - progress()) + ')'"></div>
+              </div>
+              <span class="countdown-label"><ng-icon name="lucideTimer" /> {{ remaining() }} s</span>
+            }
+          </div>
+
+          <div class="choices">
+            @for (choice of round.choices; track choice.id; let i = $index) {
+              <button
+                type="button"
+                class="choice"
+                [class]="choiceState(choice)"
+                [disabled]="phase() !== 'playing' || !started()"
+                (click)="answer(choice)"
+              >
+                <kbd>{{ i + 1 }}</kbd>
+                <span class="choice-text">
+                  <span class="choice-title">{{ choice.title }}</span>
+                  <span class="choice-artist">{{ choice.artist || 'Artiste inconnu' }}</span>
+                </span>
+                @if (choiceState(choice) === 'correct') {
+                  <ng-icon name="lucideCheck" class="choice-icon" />
+                } @else if (choiceState(choice) === 'wrong') {
+                  <ng-icon name="lucideX" class="choice-icon" />
+                }
+              </button>
+            }
+          </div>
+
+          <div class="game-actions">
+            @if (phase() === 'playing') {
+              <button z-button zType="ghost" (click)="answer(null)">
+                <ng-icon name="lucideSkipForward" />
+                Passer
+              </button>
+            } @else {
+              <button z-button class="next-btn" (click)="next()">
+                {{ isLastRound() ? 'Voir les résultats' : 'Manche suivante' }}
+                <kbd>Entrée</kbd>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+</section>

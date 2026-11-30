@@ -1,0 +1,263 @@
+<section class="animate-fade-in-up">
+  @if (picking()) {
+    <!-- ═══ Instrumental picker ═══ -->
+    <div class="page-hero">
+      <p class="eyebrow">STUDIO</p>
+      <h1>Enregistrer sur un morceau</h1>
+      <p class="hero-sub">Choisissez un instrumental, chantez ou jouez par-dessus, éditez vos takes et ajoutez le résultat à votre bibliothèque.</p>
+    </div>
+
+    <div class="picker">
+      <div class="picker-head">
+        <label class="search">
+          <ng-icon name="lucideSearch" />
+          <input type="search" placeholder="Rechercher un instrumental, un artiste…" aria-label="Rechercher un instrumental"
+            [value]="query()" (input)="query.set($any($event.target).value)" />
+        </label>
+        @if (instrumentalTrack()) {
+          <button z-button zType="outline" (click)="picking.set(false)">Retour au studio</button>
+        }
+      </div>
+
+      @if (loadingLibrary()) {
+        <div class="skeleton-list" aria-busy="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton-row"></div>
+          }
+        </div>
+      } @else if (libraryError()) {
+        <div class="error-box" role="alert">
+          {{ libraryError() }}
+          <button z-button zType="outline" zSize="sm" (click)="loadLibrary()">Réessayer</button>
+        </div>
+      } @else {
+        <ul class="track-list">
+          @for (track of filtered(); track track.id) {
+            <li>
+              <button type="button" class="track-row" [class.current]="track.id === instrumentalTrack()?.id"
+                (click)="choose(track)" [disabled]="loadingInstrumental() !== null">
+                <app-track-cover class="track-thumb" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="'Pochette de ' + track.title" />
+                <span class="track-text">
+                  <span class="track-title">{{ track.title }}</span>
+                  <span class="track-artist">{{ track.artist || 'Artiste inconnu' }}</span>
+                </span>
+                <span class="track-duration">{{ track.duration | duration }}</span>
+                <span class="track-action">
+                  @if (loadingInstrumental() === track.id) {
+                    <ng-icon name="lucideLoaderCircle" class="animate-spin" /> Chargement…
+                  } @else if (track.id === instrumentalTrack()?.id) {
+                    <ng-icon name="lucideCheck" /> Actuel
+                  } @else {
+                    <ng-icon name="lucideAudioLines" /> Utiliser
+                  }
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="empty-state">
+              <ng-icon name="lucideLibrary" class="empty-icon" />
+              @if (query()) {
+                <p>Aucun instrumental ne correspond à « {{ query() }} ».</p>
+              } @else {
+                <p>Aucun instrumental dans votre bibliothèque.</p>
+                <p class="empty-hint">Importez un beat en cochant « C’est un instrumental » pour enregistrer par-dessus.</p>
+                <a z-button zType="outline" routerLink="/tracks">Importer un instrumental</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  } @else {
+    <!-- ═══ Studio ═══ -->
+    <div class="studio">
+      <header class="studio-head">
+        @if (instrumentalTrack(); as track) {
+          <app-track-cover class="head-cover" [trackId]="track.id" [hasCover]="!!track.hasCover" [alt]="'Pochette de ' + track.title" />
+          <div class="head-text">
+            <p class="eyebrow">STUDIO · INSTRUMENTAL</p>
+            <h1 class="head-title">{{ track.title }}</h1>
+            <p class="head-artist">{{ track.artist || 'Artiste inconnu' }}</p>
+          </div>
+        }
+        <button z-button zType="outline" zSize="sm" class="change-btn" (click)="changeInstrumental()" [zDisabled]="recording()">
+          <ng-icon name="lucideArrowLeftRight" />
+          Changer
+        </button>
+      </header>
+
+      <!-- Transport and editing tools -->
+      <div class="toolbar" role="toolbar" aria-label="Studio">
+        <div class="group">
+          <button z-button zType="ghost" zSize="icon" (click)="goToStart()" [zDisabled]="recording()" title="Retour au début (Début)" aria-label="Retour au début">
+            <ng-icon name="lucideSkipBack" />
+          </button>
+          <button z-button zSize="icon" zShape="circle" class="play-btn" (click)="togglePlay()" [title]="playing() ? 'Pause (Espace)' : 'Lecture (Espace)'" [attr.aria-label]="playing() ? 'Pause' : 'Lecture'">
+            <ng-icon [name]="playing() ? 'lucidePause' : 'lucidePlay'" />
+          </button>
+          <button type="button" class="record-btn" [class.active]="recording()" (click)="toggleRecord()" [disabled]="micState() === 'opening'"
+            [title]="recording() ? 'Arrêter l’enregistrement (R)' : 'Enregistrer depuis la tête de lecture (R)'" [attr.aria-label]="recording() ? 'Arrêter l’enregistrement' : 'Enregistrer'">
+            <ng-icon [name]="recording() ? 'lucideSquare' : 'lucideCircle'" />
+            <span>{{ recording() ? 'Stop' : 'Rec' }}</span>
+          </button>
+          <span class="clock" aria-live="off">
+            <strong>{{ clock() }}</strong>
+            <span>/ {{ endClock() }}</span>
+          </span>
+        </div>
+
+        <div class="group mic-group">
+          @switch (micState()) {
+            @case ('on') {
+              <button type="button" class="mic-chip on" (click)="closeMic()" [disabled]="recording()" title="Couper le micro">
+                <ng-icon name="lucideMic" />
+                <span class="meter" aria-hidden="true"><span [style.transform]="'scaleX(' + level() + ')'" [class.hot]="level() > 0.9"></span></span>
+              </button>
+            }
+            @case ('opening') {
+              <span class="mic-chip"><ng-icon name="lucideLoaderCircle" class="animate-spin" /> Micro…</span>
+            }
+            @default {
+              <button type="button" class="mic-chip" (click)="openMic()" title="Activer le micro">
+                <ng-icon name="lucideMicOff" /> Micro coupé
+              </button>
+            }
+          }
+        </div>
+
+        <div class="group">
+          <button z-button zType="ghost" zSize="sm" (click)="split()" [zDisabled]="!splitTarget() || recording()" title="Couper le clip à la tête de lecture (S)">
+            <ng-icon name="lucideScissors" /> Couper
+          </button>
+          <button z-button zType="ghost" zSize="sm" (click)="duplicateSelected()" [zDisabled]="!selectedId() || recording()" title="Dupliquer le clip sélectionné juste après lui (D)">
+            <ng-icon name="lucideCopyPlus" /> Dupliquer
+          </button>
+          <button z-button zType="ghost" zSize="sm" (click)="deleteSelected()" [zDisabled]="!selectedId() || recording()" title="Supprimer le clip sélectionné (Suppr)">
+            <ng-icon name="lucideTrash2" /> Supprimer
+          </button>
+          <button z-button zType="ghost" zSize="icon-sm" (click)="undo()" [zDisabled]="!canUndo() || recording()" title="Annuler (Ctrl+Z)" aria-label="Annuler">
+            <ng-icon name="lucideUndo2" />
+          </button>
+          <button z-button zType="ghost" zSize="icon-sm" (click)="redo()" [zDisabled]="!canRedo() || recording()" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir">
+            <ng-icon name="lucideRedo2" />
+          </button>
+        </div>
+
+        <div class="group zoom">
+          <button z-button zType="ghost" zSize="icon-sm" (click)="zoomOut()" title="Dézoomer" aria-label="Dézoomer">
+            <ng-icon name="lucideZoomOut" />
+          </button>
+          <button z-button zType="ghost" zSize="icon-sm" (click)="zoomIn()" title="Zoomer" aria-label="Zoomer">
+            <ng-icon name="lucideZoomIn" />
+          </button>
+        </div>
+      </div>
+
+      @switch (micState()) {
+        @case ('denied') {
+          <p class="notice error" role="alert">
+            <ng-icon name="lucideCircleAlert" />
+            Le navigateur a bloqué le micro. Autorisez-le dans la barre d’adresse, puis appuyez de nouveau sur Rec.
+          </p>
+        }
+        @case ('missing') {
+          <p class="notice error" role="alert"><ng-icon name="lucideCircleAlert" /> Aucun micro détecté. Branchez-en un et appuyez de nouveau sur Rec.</p>
+        }
+        @case ('error') {
+          <p class="notice error" role="alert"><ng-icon name="lucideCircleAlert" /> Impossible d’ouvrir le micro.</p>
+        }
+      }
+
+      <app-studio-timeline
+        [duration]="timelineDuration()"
+        [pixelsPerSecond]="pixelsPerSecond()"
+        [position]="position()"
+        [instrumental]="instrumental()"
+        [clips]="clips()"
+        [takes]="takes()"
+        [selectedId]="selectedId()"
+        [live]="live()"
+        [follow]="playing()"
+        (seek)="seek($event)"
+        (select)="selectedId.set($event)"
+        (editStart)="onEditStart()"
+        (clipChange)="onClipChange($event)"
+        (editEnd)="onEditEnd()"
+      />
+
+      @if (!clips().length && !recording()) {
+        <p class="notice">
+          <ng-icon name="lucideHeadphones" />
+          Placez la tête de lecture là où vous voulez commencer et appuyez sur <kbd>R</kbd>. Mettez un casque, sinon le micro enregistre aussi l’instrumental.
+        </p>
+      } @else {
+        <p class="shortcuts">
+          <span><kbd>Espace</kbd> lecture</span>
+          <span><kbd>R</kbd> enregistrer</span>
+          <span><kbd>S</kbd> couper</span>
+          <span><kbd>D</kbd> dupliquer</span>
+          <span><kbd>Suppr</kbd> supprimer</span>
+          <span><kbd>←</kbd><kbd>→</kbd> décaler de 10 ms (<kbd>Maj</kbd> 100 ms)</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler</span>
+          <span>Glissez un clip pour le déplacer, ses bords pour le raccourcir.</span>
+        </p>
+      }
+
+      <div class="panels">
+        <!-- Mix -->
+        <div class="panel">
+          <h2 class="panel-title">Mix</h2>
+          <label class="slider">
+            <span>Instrumental</span>
+            <input type="range" min="0" max="1.5" step="0.05" [value]="instrumentalVolume()" (input)="setVolume('instrumental', $event)" />
+            <output>{{ instrumentalVolume() * 100 | number: '1.0-0' }} %</output>
+          </label>
+          <label class="slider">
+            <span>Vocals</span>
+            <input type="range" min="0" max="2" step="0.05" [value]="voiceVolume()" (input)="setVolume('voice', $event)" />
+            <output>{{ voiceVolume() * 100 | number: '1.0-0' }} %</output>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" [checked]="noHeadphones()" (change)="toggleHeadphones()" [disabled]="recording()" />
+            <span>
+              <strong>Sans casque</strong>
+              Retire l’instrumental capté par le micro (echo cancellation) ; les vocals sonnent un peu moins naturels.
+            </span>
+          </label>
+        </div>
+
+        <!-- Save -->
+        <div class="panel">
+          <h2 class="panel-title">Ajouter à ma bibliothèque</h2>
+          <label class="field">
+            <span>Titre</span>
+            <input type="text" class="mash-input" [placeholder]="defaultTitle()" [value]="title()" (input)="title.set($any($event.target).value)" [disabled]="!!saving()" />
+          </label>
+          <p class="panel-hint">
+            L’instrumental et vos {{ clips().length }} {{ clips().length > 1 ? 'clips' : 'clip' }} sont mixés en un MP3 ({{ songEnd() | duration }}).
+          </p>
+          <button z-button class="save-btn" (click)="save()" [zDisabled]="!canSave()" [zLoading]="!!saving()">
+            @switch (saving()) {
+              @case ('rendering') { Mixdown… }
+              @case ('uploading') { Envoi… {{ uploadProgress() }} % }
+              @default {
+                <ng-icon name="lucideLibrary" />
+                {{ clips().length ? 'Enregistrer dans ma bibliothèque' : 'Enregistrez d’abord quelque chose' }}
+              }
+            }
+          </button>
+          @if (saveError()) {
+            <p class="notice error" role="alert"><ng-icon name="lucideCircleAlert" /> {{ saveError() }}</p>
+          }
+          @if (saved(); as track) {
+            <p class="saved">
+              <ng-icon name="lucideCheck" />
+              Ajouté à votre bibliothèque :
+              <a [routerLink]="['/tracks', track.id]">{{ track.title }}</a>
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

@@ -1,0 +1,196 @@
+<section class="animate-fade-in-up">
+  @switch (phase()) {
+    <!-- ═══ Settings ═══ -->
+    @case ('setup') {
+      <div class="page-hero">
+        <p class="eyebrow">TOURNOI</p>
+        <h1>Le tournoi des sons</h1>
+        <p class="hero-sub">Vos sons s’affrontent en duels. À chaque match, votez pour votre préféré, jusqu’au champion.</p>
+      </div>
+
+      @if (loading()) {
+        <div class="setup-card skeleton" aria-busy="true"></div>
+      } @else if (error()) {
+        <div class="error-box" role="alert">
+          {{ error() }}
+          <button z-button zType="outline" zSize="sm" (click)="load()">Réessayer</button>
+        </div>
+      } @else if (pools().all.length < 4) {
+        <div class="empty-state">
+          <ng-icon name="lucideTrophy" class="empty-icon" />
+          <p>Pas assez de sons pour un tournoi</p>
+          <p class="empty-hint">Il en faut au moins 4 différents dans votre bibliothèque.</p>
+          <a z-button zType="outline" routerLink="/tracks">Aller à ma bibliothèque</a>
+        </div>
+      } @else {
+        <div class="setup-card">
+          <div class="setup-visual" aria-hidden="true">
+            <!-- A small bracket: four tracks, two semi-finals, one champion -->
+            <div class="mini-bracket">
+              <div class="mini-col"><span></span><span></span><span></span><span></span></div>
+              <div class="mini-col"><span></span><span></span></div>
+              <div class="mini-col"><span class="mini-win"><ng-icon name="lucideCrown" /></span></div>
+            </div>
+          </div>
+
+          <div class="setup-body">
+            <div class="option-group">
+              <span class="option-label" id="pool-label">Sons en jeu</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="pool-label">
+                @for (option of poolOptions; track option.value) {
+                  <button type="button" role="radio"
+                    [attr.aria-checked]="pool() === option.value"
+                    [class.active]="pool() === option.value"
+                    [disabled]="pools()[option.value].length < 4"
+                    (click)="pool.set(option.value)">
+                    {{ option.label }} <span class="count">{{ pools()[option.value].length }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="option-group">
+              <span class="option-label" id="size-label">Taille du tournoi</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="size-label">
+                @for (option of sizes(); track option) {
+                  <button type="button" role="radio" [attr.aria-checked]="size() === option" [class.active]="size() === option" (click)="size.set(option)">
+                    {{ option }} sons
+                  </button>
+                }
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li>{{ size() - 1 }} duels, tirés au hasard parmi vos {{ poolTracks().length }} sons</li>
+              <li>Écoutez un extrait de chaque son avant de voter</li>
+              <li><kbd>←</kbd> / <kbd>→</kbd> pour voter, <kbd>Ctrl</kbd>+<kbd>Z</kbd> pour annuler un vote</li>
+            </ul>
+
+            <div class="setup-footer">
+              <button z-button class="start-btn" (click)="start()" [zDisabled]="!sizes().length">
+                <ng-icon name="lucideSwords" />
+                Lancer le tournoi
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ═══ Champion ═══ -->
+    @case ('finished') {
+      @if (champion(); as winner) {
+        <div class="champion">
+          <app-track-cover class="champion-cover" [trackId]="winner.id" [hasCover]="!!winner.hasCover" [alt]="'Pochette de ' + winner.title" />
+          <div class="champion-text">
+            <p class="champion-label"><ng-icon name="lucideCrown" /> Champion du tournoi</p>
+            <h1 class="champion-title">{{ winner.title }}</h1>
+            <p class="champion-artist">{{ winner.artist || 'Artiste inconnu' }}</p>
+            <div class="champion-actions">
+              <a z-button [routerLink]="['/tracks', winner.id]"><ng-icon name="lucidePlay" /> Écouter</a>
+              <button z-button zType="outline" (click)="start()"><ng-icon name="lucideRotateCcw" /> Rejouer</button>
+              <button z-button zType="ghost" (click)="quit()"><ng-icon name="lucideSettings2" /> Réglages</button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ═══ Duel ═══ -->
+    @default {
+      @if (match(); as duel) {
+        <div class="duel-bar">
+          <div class="duel-title">
+            <span class="round-name">{{ roundTitle() }}</span>
+            <span class="match-label">{{ matchLabel() }}</span>
+          </div>
+          <div class="duel-progress" role="progressbar" aria-label="Avancement du tournoi"
+            [attr.aria-valuenow]="progress().done" aria-valuemin="0" [attr.aria-valuemax]="progress().total">
+            <div [style.width.%]="progress().done / progress().total * 100"></div>
+          </div>
+          <button z-button zType="ghost" zSize="sm" (click)="undo()" [zDisabled]="!canUndo()" title="Annuler le dernier vote (Ctrl+Z)">
+            <ng-icon name="lucideUndo2" /> Annuler
+          </button>
+          <button z-button zType="ghost" zSize="sm" (click)="quit()">Quitter</button>
+        </div>
+
+        <div class="duel">
+          @for (side of ['a', 'b']; track side) {
+            @if ($any(duel)[side]; as contender) {
+              <article class="contender" [class.left]="side === 'a'">
+                <button type="button" class="contender-art" (click)="listen(contender)"
+                  [attr.aria-label]="(player.playing() === contender.id ? 'Arrêter l’extrait de ' : 'Écouter un extrait de ') + contender.title">
+                  <app-track-cover class="contender-cover" [trackId]="contender.id" [hasCover]="!!contender.hasCover" [alt]="''" />
+                  <span class="listen-chip" [class.on]="player.playing() === contender.id">
+                    <ng-icon [name]="player.playing() === contender.id ? 'lucidePause' : 'lucidePlay'" />
+                    {{ player.playing() === contender.id ? (player.loading() ? 'Chargement…' : 'En écoute') : 'Écouter' }}
+                  </span>
+                </button>
+                <div class="contender-text">
+                  <h2 class="contender-title" [title]="contender.title">{{ contender.title }}</h2>
+                  <p class="contender-artist">{{ contender.artist || 'Artiste inconnu' }}</p>
+                </div>
+                <button z-button class="vote-btn" (click)="choose($any(side))">
+                  Voter pour ce son <kbd>{{ side === 'a' ? '←' : '→' }}</kbd>
+                </button>
+              </article>
+            }
+            @if (side === 'a') {
+              <div class="versus" aria-hidden="true">VS</div>
+            }
+          }
+        </div>
+        @if (player.needsClick()) {
+          <p class="notice"><button z-button zSize="sm" (click)="player.resume()"><ng-icon name="lucidePlay" /> Lancer l’extrait</button></p>
+        } @else if (player.error()) {
+          <p class="notice error" role="alert">Cet extrait ne peut pas être lu. Vous pouvez quand même voter.</p>
+        }
+      }
+    }
+  }
+
+  <!-- ═══ Bracket, filled as the votes come in ═══ -->
+  @if (phase() !== 'setup' && bracket().length) {
+    <section class="bracket-section" aria-labelledby="bracket-title">
+      <h2 id="bracket-title" class="bracket-heading">Tableau</h2>
+      <div class="bracket">
+        @for (round of bracket(); track $index; let r = $index) {
+          <div class="bracket-round">
+            <h3 class="round-label">{{ roundLabel(r) }}</h3>
+            <ol class="round-matches">
+              @for (m of round; track $index; let i = $index) {
+                <li class="bmatch" [class.current]="isCurrent(r, i)" [class.done]="!!m.winner">
+                  @for (slot of [m.a, m.b]; track $index) {
+                    <div class="bslot" [class.win]="!!slot && m.winner?.id === slot.id" [class.lose]="!!slot && !!m.winner && m.winner.id !== slot.id">
+                      @if (slot) {
+                        <app-track-cover class="bslot-cover" [trackId]="slot.id" [hasCover]="!!slot.hasCover" [alt]="''" />
+                        <span class="bslot-title" [title]="slot.title">{{ slot.title }}</span>
+                      } @else {
+                        <span class="bslot-empty">—</span>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ol>
+          </div>
+        }
+        <div class="bracket-round champion-col">
+          <h3 class="round-label">Champion</h3>
+          <div class="round-matches">
+            <div class="bmatch champion-slot" [class.done]="!!champion()">
+              @if (champion(); as winner) {
+                <div class="bslot win">
+                  <app-track-cover class="bslot-cover" [trackId]="winner.id" [hasCover]="!!winner.hasCover" [alt]="''" />
+                  <span class="bslot-title">{{ winner.title }}</span>
+                </div>
+              } @else {
+                <div class="bslot"><ng-icon name="lucideTrophy" class="trophy" /><span class="bslot-empty">À venir</span></div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+</section>

@@ -1,0 +1,159 @@
+<section class="player-page animate-fade-in-up">
+  <a routerLink="/tracks" class="back-link">
+    <ng-icon name="lucideArrowLeft" />
+    Retour à la bibliothèque
+  </a>
+
+  @if (error()) {
+    <div class="error-box" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="hero">
+      <div class="skeleton cover-skeleton"></div>
+      <div class="hero-info">
+        <div class="skeleton line-skeleton wide"></div>
+        <div class="skeleton line-skeleton"></div>
+      </div>
+    </div>
+  }
+
+  @if (track(); as t) {
+    <div class="hero">
+      <app-track-cover class="hero-cover" [trackId]="t.id" [hasCover]="!!t.hasCover" [alt]="'Pochette de ' + t.title" />
+
+      <div class="hero-info">
+        <p class="eyebrow">{{ playing() ? 'EN LECTURE' : 'MORCEAU' }}</p>
+        <h1 class="track-title">{{ t.title }}</h1>
+        @if (t.artist) {
+          <p class="track-artist">{{ t.artist }}</p>
+        }
+
+        <dl class="details">
+          @if (t.album) {
+            <div><dt>Album</dt><dd>{{ t.album }}</dd></div>
+          }
+          @if (t.genre) {
+            <div><dt>Genre</dt><dd>{{ t.genre }}</dd></div>
+          }
+          @if (t.year) {
+            <div><dt>Année</dt><dd>{{ t.year }}</dd></div>
+          }
+          <div><dt>Durée</dt><dd>{{ duration() | duration }}</dd></div>
+          @if (quality()) {
+            <div><dt>Qualité</dt><dd>{{ quality() }}</dd></div>
+          }
+          <div><dt>Taille</dt><dd>{{ t.size | fileSize }}</dd></div>
+          <div><dt>Ajouté le</dt><dd>{{ t.createdAt | date: 'mediumDate' }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="player-card">
+      <div class="controls">
+        <button
+          z-button
+          zShape="circle"
+          zSize="icon-lg"
+          class="play-btn"
+          (click)="toggle()"
+          [zDisabled]="!audioUrl()"
+          [attr.aria-label]="playing() ? 'Pause' : 'Lecture'"
+        >
+          <ng-icon [name]="playing() ? 'lucidePause' : 'lucidePlay'" />
+        </button>
+        <button z-button zType="ghost" zSize="icon-sm" zShape="circle" (click)="skip(-10)" [zDisabled]="!audioUrl()" aria-label="Reculer de 10 secondes">
+          <ng-icon name="lucideRotateCcw" />
+        </button>
+        <button z-button zType="ghost" zSize="icon-sm" zShape="circle" (click)="skip(10)" [zDisabled]="!audioUrl()" aria-label="Avancer de 10 secondes">
+          <ng-icon name="lucideRotateCw" />
+        </button>
+
+        <span class="time">{{ currentTime() | duration }} <span class="time-sep">/</span> {{ duration() | duration }}</span>
+
+        <div class="volume">
+          <button z-button zType="ghost" zSize="icon-sm" zShape="circle" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Réactiver le son' : 'Couper le son'">
+            <ng-icon [name]="muted() ? 'lucideVolumeX' : 'lucideVolume2'" />
+          </button>
+          <input type="range" min="0" max="1" step="0.01" [value]="muted() ? 0 : volume()" (input)="setVolume($event)" aria-label="Volume" />
+        </div>
+      </div>
+
+      <div class="effects" role="group" aria-label="Effets audio">
+        <div class="presets">
+          <ng-icon name="lucideSparkles" class="effects-icon" />
+          @for (preset of presets; track preset.label) {
+            <button
+              z-button
+              zSize="sm"
+              [zType]="activePreset() === preset.label ? 'default' : 'outline'"
+              [attr.aria-pressed]="activePreset() === preset.label"
+              (click)="applyPreset(preset)"
+            >
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+
+        <label class="effect">
+          <span class="effect-name">Vitesse</span>
+          <input type="range" min="0.5" max="1.5" step="0.05" [value]="speed()" (input)="setSpeed($event)" />
+          <span class="effect-value">{{ speed() | number: '1.2-2' }}×</span>
+        </label>
+
+        <label class="effect">
+          <span class="effect-name">Reverb</span>
+          <input type="range" min="0" max="1" step="0.05" [value]="reverb()" (input)="setReverb($event)" />
+          <span class="effect-value">{{ reverb() * 100 | number: '1.0-0' }} %</span>
+        </label>
+
+        <label class="pitch">
+          <input type="checkbox" [checked]="keepPitch()" (change)="setKeepPitch($event)" />
+          Conserver le pitch
+        </label>
+      </div>
+
+      @if (waveformPeaks().length) {
+        <app-waveform [peaks]="waveformPeaks()" [progress]="progress()" [duration]="duration()" (seek)="seek($event)" />
+        @if (waveformError()) {
+          <p class="waveform-hint">Waveform indisponible pour ce format.</p>
+        }
+      } @else {
+        <div class="waveform-skeleton" aria-live="polite">
+          <span>{{ analysing() ? 'Analyse du son…' : 'Chargement de l’audio…' }}</span>
+        </div>
+      }
+    </div>
+
+    @if (instrumental()) {
+      <!-- No lyrics and no vocals to extract: the natural next step is the studio. -->
+      <section class="instru-note" aria-labelledby="instru-title">
+        <span class="instru-icon" aria-hidden="true"><ng-icon name="lucideAudioLines" /></span>
+        <div class="instru-text">
+          <h2 id="instru-title">Instrumental</h2>
+          <p>Pas de paroles ni d’extraction de vocals pour ce morceau. Enregistrez-vous par-dessus dans le Studio.</p>
+        </div>
+        <a z-button zType="outline" routerLink="/studio" class="instru-cta">
+          <ng-icon name="lucideMic" /> Ouvrir le studio
+        </a>
+      </section>
+    } @else {
+      <app-lyrics-panel [track]="t" [currentTime]="currentTime()" (seek)="seekTo($event)" />
+
+      <app-remix-panel [track]="t" (started)="pause()" />
+    }
+  }
+
+  @if (audioUrl()) {
+    <audio
+      #audio
+      [src]="audioUrl()"
+      autoplay
+      (loadedmetadata)="onLoadedMetadata()"
+      (play)="onPlay()"
+      (pause)="onPause()"
+      (ended)="onEnded()"
+      (timeupdate)="syncTime()"
+    ></audio>
+  }
+</section>

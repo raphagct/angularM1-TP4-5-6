@@ -1,15 +1,58 @@
-<header>
-  <div>
-    <b>Guitar Practice Cloud</b>
-    <small>Le cloud qui manque à votre ampli</small>
+<button type="button" class="skip-link" (click)="skipToContent()">Aller au contenu</button>
+
+<!-- Top bar: brand, main sections, then the account -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a routerLink="/tracks" class="logo" aria-label="mash, retour à la bibliothèque">
+      <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="logo-word">mash</span>
+    </a>
+
+    <nav aria-label="Navigation principale">
+      <!-- The token is known at startup; the user itself is loaded afterwards. -->
+      @if (auth.token()) {
+        <div class="nav-pill">
+          <a routerLink="/tracks" routerLinkActive="active" class="nav-link" title="Bibliothèque">
+            <ng-icon name="lucideMusic" class="nav-icon" />
+            <span>Bibliothèque</span>
+          </a>
+          <a routerLink="/studio" routerLinkActive="active" class="nav-link" title="Studio">
+            <ng-icon name="lucideMic" class="nav-icon" />
+            <span>Studio</span>
+          </a>
+          <a routerLink="/blindtest" routerLinkActive="active" class="nav-link" title="Blind test">
+            <ng-icon name="lucideGamepad2" class="nav-icon" />
+            <span>Blind test</span>
+          </a>
+          <a routerLink="/tournoi" routerLinkActive="active" class="nav-link" title="Tournoi">
+            <ng-icon name="lucideSwords" class="nav-icon" />
+            <span>Tournoi</span>
+          </a>
+          <a routerLink="/paroles" routerLinkActive="active" class="nav-link" title="Paroles">
+            <ng-icon name="lucideMicVocal" class="nav-icon" />
+            <span>Paroles</span>
+          </a>
+        </div>
+
+        <div class="account">
+          <a routerLink="/profile" routerLinkActive="active" class="avatar-link" title="Profil">
+            <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+            <span class="sr-only">Profil</span>
+          </a>
+          <button type="button" class="icon-btn logout-btn" (click)="logout()" title="Déconnexion">
+            <ng-icon name="lucideLogOut" />
+            <span class="sr-only">Déconnexion</span>
+          </button>
+        </div>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active" class="login-link">Se connecter</a>
+      }
+    </nav>
   </div>
-  <nav aria-label="Navigation principale">
-    <a routerLink="/tracks">Backing tracks</a>
-    <a routerLink="/profile">Profil</a>
-    <a routerLink="/login">Connexion</a>
-  </nav>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <router-outlet />
 </main>
+
+<z-sonner theme="dark" position="bottom-right" [richColors]="true" />

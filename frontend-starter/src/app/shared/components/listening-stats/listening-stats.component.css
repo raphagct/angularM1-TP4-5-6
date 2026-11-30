@@ -1,0 +1,476 @@
+:host {
+  display: block;
+  /* Chart tokens: a single series in the brand green, its de-emphasised step, and a hairline grid. */
+  --chart-series: var(--primary);
+  --chart-series-muted: color-mix(in oklch, var(--primary) 38%, transparent);
+  --chart-grid: oklch(1 0 0 / 12%);
+  --chart-track: oklch(1 0 0 / 6%);
+  --delta-up: var(--success);
+  --delta-down: oklch(0.72 0.16 25);
+}
+
+.listening-stats {
+  display: grid;
+  gap: 1rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--heading);
+}
+
+.section-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.panel {
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+
+/* Key figures */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-height: 108px;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+
+.tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.tile-label ng-icon { color: var(--primary); }
+
+.tile-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+  line-height: 1.15;
+}
+
+.tile-sub {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.delta.up { color: var(--delta-up); }
+.delta.down { color: var(--delta-down); }
+
+/* Column charts */
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.chart { margin: 0; }
+
+figcaption {
+  display: grid;
+  gap: 0.1rem;
+  margin-bottom: 1.6rem;
+}
+
+.chart-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.chart-sub {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.columns {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 132px;
+  border-bottom: 1px solid var(--chart-grid);
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  /* The whole column height is the hover target, bigger than the mark itself. */
+  cursor: default;
+}
+
+.bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-series);
+  transition: filter 0.15s;
+}
+
+.bar.muted { background: var(--chart-series-muted); }
+.bar.empty { height: 0 !important; }
+
+.slot:hover .bar { filter: brightness(1.2); }
+.slot:hover .bar.muted { background: var(--chart-series); }
+
+.cap-label {
+  position: absolute;
+  left: 50%;
+  margin-bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--foreground);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Keep the peak label inside the chart when the peak is at either end. */
+.slot:first-child .cap-label { left: 0; transform: none; }
+.slot:last-child .cap-label { left: auto; right: 0; transform: none; }
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px oklch(0 0 0 / 45%);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+
+.slot:first-child .tip,
+.slot:nth-child(2) .tip { left: 0; transform: none; }
+.slot:last-child .tip,
+.slot:nth-last-child(2) .tip { left: auto; right: 0; transform: none; }
+.slot:hover .tip { opacity: 1; }
+/* While a tooltip is shown, the static peak label would collide with it. */
+.columns:hover .cap-label { opacity: 0; }
+
+.ticks {
+  display: flex;
+  gap: 2px;
+  margin-top: 0.4rem;
+}
+
+.ticks span {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+/* Hour ticks sit at the start of their hour, like a clock axis. */
+.ticks.hours span { text-align: left; }
+.ticks span:last-child { text-align: right; }
+
+/* Rankings */
+.rankings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/* Without listens, the artist ranking is the only panel: it takes the full width. */
+.rankings.single { grid-template-columns: minmax(0, 1fr); }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.panel-head h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--secondary);
+}
+
+.toggle button {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle button[aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--heading);
+}
+
+.toggle button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.toggle button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+ol {
+  display: grid;
+  /* Rows may shrink below a long name, which is then truncated with an ellipsis. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank {
+  flex-shrink: 0;
+  width: 1.1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+.artist-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.artist-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.artist-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.artist-name {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artist-value {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.artist-detail { color: var(--muted-foreground); }
+
+.meter {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--chart-track);
+}
+
+.meter-fill {
+  height: 100%;
+  min-width: 6px;
+  border-radius: var(--r-pill);
+  background: var(--chart-series);
+}
+
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: -0.3rem -0.4rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.track-row:hover {
+  background: var(--secondary);
+  text-decoration: none;
+}
+
+.track-cover {
+  width: 40px;
+  --cover-radius: 6px;
+  --cover-icon: 1rem;
+}
+
+.track-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.track-title,
+.track-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.track-artist,
+.track-plays {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.track-value {
+  display: grid;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  text-align: right;
+}
+
+.panel-empty,
+.panel-foot {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.panel-foot {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--chart-grid);
+}
+
+/* Empty and loading states */
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.empty-icon {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--primary);
+  opacity: 1;
+}
+
+.empty > div { flex: 1; }
+
+/* The global `a` colour would paint the label in the button's own green. */
+.empty a.empty-cta,
+.empty a.empty-cta:hover {
+  flex-shrink: 0;
+  color: var(--primary-foreground);
+  text-decoration: none;
+}
+
+.empty-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.empty-text {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.skeleton {
+  border-color: transparent;
+}
+
+.chart-skeleton { height: 220px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .charts,
+  .rankings { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .tile { min-height: 0; }
+  .tile-value { font-size: 1.3rem; }
+  .empty { flex-direction: column; align-items: flex-start; }
+}

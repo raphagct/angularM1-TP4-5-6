@@ -1,0 +1,317 @@
+:host {
+  display: grid;
+  gap: 2.75rem;
+}
+
+/* ═══ Section titles ═══ */
+.quick,
+.shelf {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.shelf-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--heading);
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.shelf-count {
+  color: var(--muted-foreground);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.see-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.see-all:hover { color: var(--heading); text-decoration: underline; text-underline-offset: 3px; }
+
+.shelf-nav {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.shelf-nav button {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.shelf-nav button:hover { background: var(--surface-raised); }
+
+/* ═══ Your essentials: numbered tiles ═══ */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.quick-grid.two-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.quick-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 72px;
+  padding: 0.5rem 0.85rem 0.5rem 0.5rem;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.quick-tile:hover,
+.quick-tile:focus-visible { background: var(--surface-raised); }
+
+.quick-tile.skeleton { min-height: 72px; cursor: default; }
+
+.quick-cover {
+  width: 56px;
+  --cover-radius: 10px;
+  --cover-icon: 1.1rem;
+}
+
+.quick-rank {
+  flex-shrink: 0;
+  width: 1.4rem;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.quick-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-title,
+.quick-artist,
+.card-title,
+.card-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.quick-artist {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+/* ═══ Play button: green disc, ink icon ═══ */
+.play-fab {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 8px 18px -8px oklch(0 0 0 / 70%);
+  color: var(--primary-foreground);
+  font-size: 1.1rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.play-fab.small {
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 0.9rem;
+  transform: none;
+}
+
+.quick-tile:hover .play-fab,
+.quick-tile:focus-visible .play-fab,
+.card:hover .play-fab,
+.card:focus-visible .play-fab {
+  opacity: 1;
+  transform: none;
+}
+
+/* ═══ Shelves of cards ═══ */
+.shelf-row {
+  display: grid;
+  grid-auto-columns: 184px;
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  /* Room for the hover lift, which the scroll box would cut. */
+  margin: -0.4rem -0.6rem;
+  padding: 0.4rem 0.6rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.6rem;
+  scrollbar-width: none;
+}
+
+.shelf-row::-webkit-scrollbar { display: none; }
+
+/* Cards sit on a surface of their own, a step lighter on hover. */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.6rem 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.18s, border-color 0.15s;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: color-mix(in oklch, var(--primary) 30%, transparent);
+  background: var(--surface-raised);
+  transform: translateY(-2px);
+}
+
+.card-art {
+  position: relative;
+  display: block;
+  margin-bottom: 0.55rem;
+}
+
+.card-cover {
+  width: 100%;
+  --cover-radius: 12px;
+  --cover-icon: 2.25rem;
+}
+
+.card-art .play-fab {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+}
+
+.card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.card-sub {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+/* Artists: round portraits */
+.card.artist {
+  justify-items: center;
+  text-align: center;
+}
+
+.card.artist .card-art { width: 100%; }
+.card.artist .card-cover {
+  --cover-radius: 50%;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.15s;
+}
+
+.card.artist:hover .card-cover { outline-color: var(--primary); }
+
+/* Instrumentals: a small tag on the cover */
+.kind-tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: oklch(0.15 0.006 160 / 85%);
+  color: var(--primary);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-raised) 50%, var(--surface) 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 1024px) {
+  .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .shelf-nav { display: none; }
+  .shelf-row { grid-auto-columns: 152px; }
+}
+
+@media (max-width: 480px) {
+  :host { gap: 2rem; }
+  .quick-grid,
+  .quick-grid.two-cols { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .quick-tile { min-height: 64px; }
+  .quick-cover { width: 48px; }
+  .quick-tile .play-fab { display: none; }
+  .shelf-row { grid-auto-columns: 136px; }
+}
+
+@media (hover: none) {
+  .card .play-fab { display: none; }
+}
